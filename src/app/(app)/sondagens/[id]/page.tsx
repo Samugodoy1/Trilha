@@ -3,6 +3,8 @@ import { requireRole } from "@/server/session";
 import { isTeacher, pageGuard } from "@/server/access";
 import { getRoundForEntry } from "@/server/queries/assessments";
 import { Page } from "@/components/ui/page";
+import { Button } from "@/components/ui/button";
+import { Printer } from "lucide-react";
 import { CategoryLabel, categoryColor } from "@/components/ui/misc";
 import { RoundEntry } from "@/components/assessments/round-entry";
 import { seriesMeta } from "@/components/student/highlights";
@@ -26,6 +28,11 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
       }
       subtitle={`${d.cls.name} · ${d.term.name} · aplicada em ${formatDay(d.round.appliedOn)}`}
       width="wide"
+      actions={
+        <Button size="sm" variant="gray" icon={Printer} href={`/imprimir/sondagem/${d.round.id}`}>
+          Imprimir
+        </Button>
+      }
     >
       <RoundEntry
         roundId={d.round.id}

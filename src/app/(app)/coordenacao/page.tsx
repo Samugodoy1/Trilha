@@ -11,7 +11,9 @@ import { levelRamp } from "@/lib/levels";
 import { seriesMeta } from "@/components/student/highlights";
 import { formatDay } from "@/lib/format";
 import { entryKinds } from "@/lib/vocabulary";
-import { TeamInviteButton } from "@/components/invites/invite-ui";
+import { AddPersonButton } from "@/components/invites/team-accounts";
+import { Button } from "@/components/ui/button";
+import { Printer } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Visão geral" };
@@ -26,7 +28,14 @@ export default async function CoordinationPage() {
     { icon: HeartHandshake, label: "Famílias", value: `${pct}%`, tint: "var(--family)" },
   ];
   return (
-    <Page title="Visão geral" titleTint eyebrow={ctx.school.name} subtitle="Para apoiar professores e alunos — não para comparar pessoas." width="wide" actions={<TeamInviteButton role="teacher" label="Convidar" />}>
+    <Page title="Visão geral" titleTint eyebrow={ctx.school.name} subtitle="Para apoiar professores e alunos — não para comparar pessoas." width="wide" actions={
+        <span className="flex items-center gap-2">
+          <Button size="sm" variant="gray" icon={Printer} href="/imprimir/sondagens">
+            Imprimir
+          </Button>
+          <AddPersonButton label="Adicionar" />
+        </span>
+      }>
       <div className="grid grid-cols-3 gap-2.5">
         {tiles.map((t) => {
           const zero = t.value === 0 || t.value === "0%";

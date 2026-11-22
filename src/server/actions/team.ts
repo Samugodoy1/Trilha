@@ -5,6 +5,8 @@ import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { generateInviteCode, hashInviteCode } from "@/lib/invite";
+import { hashPassword } from "@/lib/password";
+import { randomInt } from "node:crypto";
 import { requireRole, requireSession } from "../session";
 import { assertClass, isUuid } from "../access";
 import { activeTeacherIds, canManageTeam, managerRoles } from "../team";
@@ -17,12 +19,8 @@ export async function createStaffInviteAction(input: { role: "teacher" | "coordi
   const ctx = await requireSession();
   const parsed = z.object({ role: z.enum(["teacher", "coordinator"]), recipientName: z.string().trim().max(80).optional() }).safeParse(input);
   if (!parsed.success) return { ok: false as const, error: "Escolha a função." };
-  // Qualquer professor pode chamar colegas professores (é assim que o Trilha se espalha
-  // numa escola). Convidar para a coordenação — que vê o que todos compartilham — fica
-  // com quem administra a equipe.
-  const manager = await canManageTeam(ctx);
-  if (!manager && !(ctx.membership.role === "teacher" && parsed.data.role === "teacher"))
-    return { ok: false as const, error: "Só a gestão ou a coordenação podem convidar para a coordenação." };
+  // Contas da equipe são responsabilidade da escola: só gestão e coordenação geram convites.
+  if (!(await canManageTeam(ctx))) return { ok: false as const, error: "Só a gestão ou a coordenação podem convidar para a equipe. Indique o colega pela tela Equipe." };
   const code = generateInviteCode();
   const expiresAt = new Date(Date.now() + DAYS * 86_400_000);
   const db = await getDb();
@@ -225,4 +223,111 @@ export async function transferClassesAction(fromUserId: string, toUserId: string
   await audit(ctx, "classes.transfer", "user", fromUserId, { toUserId, moved });
   revalidatePath("/equipe");
   return { ok: true as const, moved };
+}
+
+/* ───────────────────────── Contas criadas pela gestão ───────────────────────── */
+
+/** Senha temporária legível (sem 0/O, 1/I), sempre com letras e números. */
+function temporaryPassword() {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  for (;;) {
+    const raw = Array.from({ length: 12 }, () => A[randomInt(A.length)]).join("");
+    if (/[A-Za-z]/.test(raw) && /\d/.test(raw)) return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8)}`;
+  }
+}
+
+const memberSchema = z.object({
+  name: z.string().trim().min(3, "Digite o nome completo."),
+  email: z.string().trim().toLowerCase().email("Digite um e-mail válido."),
+  role: z.enum(["teacher", "coordinator"]),
+  requestId: z.string().uuid().optional(),
+});
+
+/**
+ * A gestão cria a conta individual de alguém da equipe. Quem ainda não tem conta recebe
+ * uma senha temporária (mostrada uma única vez) e troca no primeiro acesso.
+ */
+export async function createMemberAccountAction(input: z.input<typeof memberSchema>) {
+  const ctx = await requireSession();
+  const parsed = memberSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0].message };
+  if (!(await canManageTeam(ctx))) return { ok: false as const, error: "Só a gestão ou a coordenação podem criar contas." };
+  const d = parsed.data;
+  const db = await getDb();
+  const [existing] = await db.select().from(schema.users).where(eq(schema.users.email, d.email));
+  let tempPassword: string | null = null;
+  const result = await db.transaction(async (tx) => {
+    let userId = existing?.id;
+    if (!userId) {
+      tempPassword = temporaryPassword();
+      const [u] = await tx
+        .insert(schema.users)
+        .values({ name: d.name, email: d.email, passwordHash: await hashPassword(tempPassword), hue: randomInt(360), mustChangePassword: true })
+        .returning();
+      userId = u.id;
+    }
+    const [m] = await tx
+      .select()
+      .from(schema.memberships)
+      .where(and(eq(schema.memberships.userId, userId), eq(schema.memberships.schoolId, ctx.school.id), eq(schema.memberships.role, d.role)));
+    if (m && !m.revokedAt) return { error: `${d.name.split(" ")[0]} já faz parte da equipe.` } as const;
+    if (m) await tx.update(schema.memberships).set({ revokedAt: null }).where(eq(schema.memberships.id, m.id));
+    else
+      await tx.insert(schema.memberships).values({
+        userId,
+        schoolId: ctx.school.id,
+        role: d.role,
+        title: d.role === "teacher" ? "Professor(a)" : "Coordenação pedagógica",
+        onboardedAt: d.role === "coordinator" ? new Date() : null,
+      });
+    if (d.requestId)
+      await tx
+        .update(schema.accessRequests)
+        .set({ status: "approved", decidedById: ctx.user.id, decidedAt: new Date() })
+        .where(and(eq(schema.accessRequests.id, d.requestId), eq(schema.accessRequests.schoolId, ctx.school.id)));
+    return { userId } as const;
+  });
+  if ("error" in result) return { ok: false as const, error: result.error! };
+  await audit(ctx, "member.create", "user", result.userId, { role: d.role, newAccount: Boolean(tempPassword), fromRequest: d.requestId ?? null });
+  // Sem revalidatePath: a tela atualiza quando a janela fecha, depois de a senha temporária ser entregue.
+  return { ok: true as const, email: d.email, name: d.name, tempPassword, existingAccount: !tempPassword, school: ctx.school.name };
+}
+
+const requestSchema = z.object({
+  name: z.string().trim().min(3, "Digite o nome do colega."),
+  email: z.string().trim().toLowerCase().email("Digite um e-mail válido."),
+  note: z.string().trim().max(240).optional(),
+});
+
+/** Professor indica um colega; a gestão decide. Nenhuma conta é criada sem aprovação. */
+export async function requestAccessAction(input: z.input<typeof requestSchema>) {
+  const ctx = await requireRole("teacher", "coordinator", "admin");
+  const parsed = requestSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0].message };
+  const db = await getDb();
+  const [dup] = await db
+    .select({ id: schema.accessRequests.id })
+    .from(schema.accessRequests)
+    .where(and(eq(schema.accessRequests.schoolId, ctx.school.id), eq(schema.accessRequests.email, parsed.data.email), eq(schema.accessRequests.status, "pending")));
+  if (dup) return { ok: false as const, error: "Esse colega já foi indicado e aguarda a gestão." };
+  const [r] = await db
+    .insert(schema.accessRequests)
+    .values({ schoolId: ctx.school.id, requestedById: ctx.user.id, name: parsed.data.name, email: parsed.data.email, note: parsed.data.note || null })
+    .returning();
+  await audit(ctx, "access.request", "access_request", r.id);
+  revalidatePath("/equipe");
+  return { ok: true as const };
+}
+
+export async function declineRequestAction(id: string) {
+  const ctx = await requireSession();
+  if (!isUuid(id) || !(await canManageTeam(ctx))) return { ok: false as const };
+  const db = await getDb();
+  await db
+    .update(schema.accessRequests)
+    .set({ status: "declined", decidedById: ctx.user.id, decidedAt: new Date() })
+    .where(and(eq(schema.accessRequests.id, id), eq(schema.accessRequests.schoolId, ctx.school.id), eq(schema.accessRequests.status, "pending")));
+  await audit(ctx, "access.decline", "access_request", id);
+  revalidatePath("/equipe");
+  return { ok: true as const };
 }

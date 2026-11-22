@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FileText, Link2, MapPin } from "lucide-react";
 import { getFamilyAgenda } from "@/server/queries/family";
+import { calendarKindLabel, calendarKindTint } from "@/lib/calendar-parse";
 import { Page } from "@/components/ui/page";
 import { Tag } from "@/components/ui/misc";
 import { AnnouncementActions, MarkAnnouncementsRead, TaskCheck } from "@/components/family/family-ui";
@@ -13,7 +14,8 @@ export const metadata: Metadata = { title: "Agenda" };
 
 type Item =
   | { type: "task"; date: string; id: string; data: Awaited<ReturnType<typeof getFamilyAgenda>>["tasks"][number] }
-  | { type: "ann"; date: string; id: string; data: Awaited<ReturnType<typeof getFamilyAgenda>>["announcements"][number] };
+  | { type: "ann"; date: string; id: string; data: Awaited<ReturnType<typeof getFamilyAgenda>>["announcements"][number] }
+  | { type: "cal"; date: string; id: string; data: Awaited<ReturnType<typeof getFamilyAgenda>>["calendar"][number] };
 
 export default async function AgendaPage() {
   const { ctx, child } = await loadFamily();
@@ -23,6 +25,7 @@ export default async function AgendaPage() {
   const items: Item[] = [
     ...a.tasks.map((t) => ({ type: "task" as const, date: t.dueOn ?? isoFromTimestamp(t.publishedAt), id: t.id, data: t })),
     ...a.announcements.map((x) => ({ type: "ann" as const, date: isoFromTimestamp(x.startsAt ?? x.publishedAt), id: x.id, data: x })),
+    ...a.calendar.map((c) => ({ type: "cal" as const, date: c.date, id: c.id, data: c })),
   ];
   const upcoming = items.filter((i) => i.date >= today).sort((x, y) => x.date.localeCompare(y.date));
   const past = items.filter((i) => i.date < today).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 12);
@@ -35,6 +38,22 @@ export default async function AgendaPage() {
   };
 
   const renderItem = (i: Item, last: boolean) => {
+    if (i.type === "cal") {
+      const c = i.data;
+      return (
+        <li key={`c-${c.id}`} className="flex items-center gap-3.5 pl-5 md:pl-0">
+          <span className="ml-[5px] size-3 shrink-0 rounded-full" style={{ background: calendarKindTint[c.kind] }} />
+          <div className={cn("min-w-0 flex-1 py-[10px] pr-4", !last && "shadow-[inset_0_-0.5px_0_var(--separator)]")}>
+            <p className="text-body">{c.title}</p>
+            <p className="text-subhead text-label-2">
+              {calendarKindLabel[c.kind]}
+              {c.endDate ? ` · até ${c.endDate.slice(8)}/${c.endDate.slice(5, 7)}` : ""}
+              {c.kind === "feriado" || c.kind === "recesso" ? " · sem aula" : ""}
+            </p>
+          </div>
+        </li>
+      );
+    }
     if (i.type === "task") {
       const t = i.data;
       return (

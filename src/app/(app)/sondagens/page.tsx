@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ClipboardList, Lock, Plus } from "lucide-react";
+import { Printer } from "lucide-react";
 import { requireRole } from "@/server/session";
 import { isTeacher } from "@/server/access";
 import { getRoundsOverview, getTemplates } from "@/server/queries/assessments";
@@ -22,7 +23,18 @@ export default async function AssessmentsPage() {
   return (
     <Page
       title="Sondagens"
-      actions={isTeacher(ctx) ? <Button size="sm" variant="tinted" icon={Plus} href="/sondagens/nova">Nova</Button> : undefined}
+      actions={
+        <span className="flex items-center gap-2">
+          <Button size="sm" variant="gray" icon={Printer} href="/imprimir/sondagens" aria-label="Imprimir panorama">
+            Imprimir
+          </Button>
+          {isTeacher(ctx) && (
+            <Button size="sm" variant="tinted" icon={Plus} href="/sondagens/nova">
+              Nova
+            </Button>
+          )}
+        </span>
+      }
       width="wide"
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">

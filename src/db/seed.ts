@@ -83,7 +83,7 @@ export async function seed(db: DB) {
         shortName: "Jardim das Acácias",
         city: "Vale Serena",
         state: "SP",
-        evaluationModel: "concept",
+        evaluationModel: "numeric",
         conceptScale,
         passingScore: "6",
         aiEnabled: true,
@@ -429,25 +429,48 @@ export async function seed(db: DB) {
     .returning();
   await db.insert(s.assessmentResults).values(st3b.map((st, i) => ({ roundId: roundMA.id, studentId: st.id, levelKey: writingScale[(i % 4) + 1].key, updatedById: beatriz.id })));
 
+  /* ── Calendário escolar 2026 (importado pela gestão) ── */
+  await db.insert(s.calendarEvents).values(
+    (
+      [
+        ["2026-02-02", null, "Início das aulas", "inicio_aulas", true],
+        ["2026-02-16", "2026-02-18", "Carnaval", "feriado", true],
+        ["2026-04-03", null, "Sexta-feira Santa", "feriado", true],
+        ["2026-04-17", null, "Término do 1º bimestre", "fim_bimestre", true],
+        ["2026-04-21", null, "Tiradentes", "feriado", true],
+        ["2026-07-13", "2026-07-24", "Férias escolares", "recesso", true],
+        ["2026-09-07", null, "Independência do Brasil", "feriado", true],
+        ["2026-10-12", null, "Nossa Senhora Aparecida", "feriado", true],
+        ["2026-11-20", null, "Dia da Consciência Negra", "feriado", true],
+        ["2026-11-30", null, "Conselho de classe — 4º bimestre", "conselho", false],
+        ["2026-12-04", null, "Mostra cultural", "evento", true],
+        ["2026-12-09", null, "Reunião de pais e entrega de boletins", "reuniao", true],
+        ["2026-12-15", null, "Término do ano letivo", "fim_aulas", true],
+        ["2026-12-16", "2027-01-31", "Férias escolares", "recesso", true],
+      ] as const
+    ).map(([date, endDate, title, kind, visible]) => ({ schoolId: school.id, date, endDate, title, kind, visibleToFamilies: visible, source: "import" as const, createdById: paulo.id })),
+  );
+
   /* ── Avaliações e notas ── */
-  const conceptOf = (n: number) => ["ND", "ED", "D", "PD"][Math.max(0, Math.min(3, n))];
-  const lucasConcepts: Record<string, string[]> = { "Língua Portuguesa": ["ED", "ED", "D"], Matemática: ["D", "D", "D"], Ciências: ["D", "PD", "PD"] };
+  // Notas de 0 a 10, coerentes com a trajetória de cada criança nas sondagens
+  const scoreOf = (n: number) => Math.max(3, Math.min(10, Math.round(n * 2) / 2));
+  const lucasScores: Record<string, number[]> = { "Língua Portuguesa": [6, 6.5, 7.5], Matemática: [7.5, 7.5, 8], Ciências: [7.5, 8.5, 9] };
   for (const sName of ["Língua Portuguesa", "Matemática", "Ciências"]) {
     for (const [ti, term] of [t1, t2, t3].entries()) {
       const [item] = await db
         .insert(s.gradeItems)
-        .values({ schoolId: school.id, classId: c3a.id, subjectId: subj(sName).id, termId: term.id, title: `Avaliação do ${term.name}`, kind: "concept", date: addDaysISO(term.endsOn, -10), sharedWithFamily: true, createdById: helena.id, bnccCodes: sName === "Língua Portuguesa" ? ["EF35LP01", "EF03LP01"] : sName === "Matemática" ? ["EF03MA01", "EF03MA03"] : ["EF03CI09"] })
+        .values({ schoolId: school.id, classId: c3a.id, subjectId: subj(sName).id, termId: term.id, title: `Avaliação do ${term.name}`, kind: "numeric", maxScore: "10", date: addDaysISO(term.endsOn, -10), sharedWithFamily: true, createdById: helena.id, bnccCodes: sName === "Língua Portuguesa" ? ["EF35LP01", "EF03LP01"] : sName === "Matemática" ? ["EF03MA01", "EF03MA03"] : ["EF03CI09"] })
         .returning();
       await db.insert(s.grades).values(
         st3a.map((st) => {
           const t = traj.get(st.id)!;
-          let concept = conceptOf(Math.round(((t.w[Math.min(3, ti + 1)] + t.r[ti]) / 9) * 3 + (rnd() < 0.2 ? 1 : 0)));
-          if (st.id === lucas.id) concept = lucasConcepts[sName][ti];
-          return { gradeItemId: item.id, studentId: st.id, concept };
+          let score = scoreOf(4.5 + ((t.w[Math.min(3, ti + 1)] + t.r[ti]) / 9) * 5 + (rnd() - 0.4) * 1.5);
+          if (st.id === lucas.id) score = lucasScores[sName][ti];
+          return { gradeItemId: item.id, studentId: st.id, score: score.toFixed(1) };
         }),
       );
     }
-    await db.insert(s.gradeItems).values({ schoolId: school.id, classId: c3a.id, subjectId: subj(sName).id, termId: t4.id, title: "Avaliação do 4º bimestre", kind: "concept", date: "2026-12-01", createdById: helena.id });
+    await db.insert(s.gradeItems).values({ schoolId: school.id, classId: c3a.id, subjectId: subj(sName).id, termId: t4.id, title: "Avaliação do 4º bimestre", kind: "numeric", maxScore: "10", date: "2026-12-01", createdById: helena.id });
   }
 
   for (const [cls, list] of [[c6a, st6a], [c6b, st6b], [c7a, st7a]] as const) {

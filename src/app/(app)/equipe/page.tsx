@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Clock } from "lucide-react";
+import { Clock, Send } from "lucide-react";
 import { requireRole } from "@/server/session";
 import { getTeam, managerRoles } from "@/server/team";
 import { Page } from "@/components/ui/page";
 import { ListRow, ListSection } from "@/components/ui/list";
-import { RevokeStaffInviteButton, TeamInviteButton } from "@/components/invites/invite-ui";
+import { RevokeStaffInviteButton } from "@/components/invites/invite-ui";
+import { AddPersonButton, DeclineRequestButton, ReferButton } from "@/components/invites/team-accounts";
 import { PersonRow, type Person } from "./team-ui";
 
 export const metadata: Metadata = { title: "Equipe" };
@@ -37,13 +38,15 @@ export default async function TeamPage() {
   const off = team.deactivated.map(toPerson);
   const teacherOptions = teachers.map((t) => ({ userId: t.userId, name: t.name }));
   const pending = team.pending;
+  const pendingRequests = team.requests.filter((r) => r.status === "pending");
+  const myRequests = team.requests.filter((r) => r.requestedById === ctx.user.id).slice(0, 10);
 
   return (
     <div data-top-surface className="min-h-dvh bg-surface-2 dark:bg-canvas">
       <Page
         title="Equipe"
         subtitle={ctx.school.name}
-        actions={<TeamInviteButton label="Convidar" allowCoordinator={manager} role="teacher" />}
+        actions={manager ? <AddPersonButton label="Adicionar" /> : <ReferButton label="Indicar" />}
         width="narrow"
       >
         <div className="space-y-8">
@@ -62,17 +65,56 @@ export default async function TeamPage() {
           <ListSection
             variant="inset"
             header={<H>Professores · {teachers.length}</H>}
-            footer={manager ? "Toque em alguém para ver as turmas, transferi-las ou desativar o acesso de quem saiu da escola." : "Conheceu o Trilha e quer levar para os colegas? Toque em Convidar: cada professor cria as próprias turmas."}
+            footer={
+              manager
+                ? "Cada pessoa tem a própria conta. Toque em alguém para ver as turmas, transferi-las ou desativar o acesso de quem saiu da escola."
+                : "Conhece alguém da escola que ainda não usa o Trilha? Indique: a gestão cria a conta do seu colega."
+            }
           >
             <ul>
               {teachers.map((p, i) => (
                 <PersonRow key={p.userId} p={p} last={i === teachers.length - 1} teachers={teacherOptions} />
               ))}
             </ul>
-            <TeamInviteButton variant="row" label="Convidar um colega" allowCoordinator={false} />
+            {manager ? <AddPersonButton variant="row" label="Adicionar professor(a)" /> : <ReferButton variant="row" label="Indicar um colega" />}
           </ListSection>
 
-          {pending.length > 0 && (
+          {manager && pendingRequests.length > 0 && (
+            <ListSection variant="inset" header={<H>Indicações · {pendingRequests.length}</H>} footer="Professores indicaram estes colegas. Só a gestão e a coordenação criam contas.">
+              {pendingRequests.map((r) => (
+                <ListRow
+                  key={r.id}
+                  icon={Send}
+                  iconTint="var(--accent)"
+                  title={r.name}
+                  subtitle={`${r.email} · indicado por ${r.requestedBy.split(" ")[0]}${r.note ? ` · “${r.note}”` : ""}`}
+                  trailing={
+                    <span className="flex items-center gap-1">
+                      <DeclineRequestButton id={r.id} />
+                      <AddPersonButton variant="inline" label="Criar conta" prefill={{ name: r.name, email: r.email, requestId: r.id }} />
+                    </span>
+                  }
+                  multiline
+                />
+              ))}
+            </ListSection>
+          )}
+
+          {!manager && myRequests.length > 0 && (
+            <ListSection variant="inset" header={<H>Suas indicações</H>}>
+              {myRequests.map((r) => (
+                <ListRow
+                  key={r.id}
+                  icon={Send}
+                  iconTint={r.status === "approved" ? "var(--positive)" : r.status === "declined" ? "#8e8e93" : "var(--warning)"}
+                  title={r.name}
+                  subtitle={r.status === "approved" ? "Conta criada pela gestão" : r.status === "declined" ? "A gestão não aprovou" : "Aguardando a gestão"}
+                />
+              ))}
+            </ListSection>
+          )}
+
+          {manager && pending.length > 0 && (
             <ListSection variant="inset" header={<H>Convites enviados</H>} footer="Cada código vale uma única vez, por 14 dias.">
               {pending.map((i) => (
                 <ListRow

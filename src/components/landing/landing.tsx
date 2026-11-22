@@ -89,13 +89,13 @@ export function Landing() {
               </p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Primary href="/criar-conta">
-                  Criar a minha turma <ArrowRight aria-hidden className="size-[18px]" strokeWidth={2.4} />
+                  Cadastrar minha escola <ArrowRight aria-hidden className="size-[18px]" strokeWidth={2.4} />
                 </Primary>
                 <Link href="/convite" className="inline-flex h-[50px] items-center justify-center rounded-full px-5 text-headline text-accent hover:bg-accent-soft">
                   Tenho um código da escola
                 </Link>
               </div>
-              <p className="mt-5 text-footnote text-label-3">Grátis para professores. Funciona no navegador e pode ir para a Tela de Início.</p>
+              <p className="mt-5 text-footnote text-label-3">A gestão cadastra a escola e cria a conta de cada professor. Funciona no navegador e pode ir para a Tela de Início.</p>
             </div>
             <div className="relative mx-auto flex items-start justify-center lg:mx-0">
               <Phone label="Tela Hoje da professora" className="relative z-10">
@@ -202,7 +202,7 @@ export function Landing() {
                 A coordenação vê como cada turma está na última sondagem, sem nomes e sem ranking. E lê só os registros que cada professora decidiu compartilhar.
               </p>
               <ul className="mt-8 space-y-3 text-callout text-white/80">
-                {["Distribuição anônima por turma e por modelo", "Orientações para a professora, no tempo dela", "Equipe sob controle: convide, transfira turmas, desative quem saiu"].map((t) => (
+                {["Distribuição anônima por turma e por modelo", "Relatórios de sondagens e notas prontos para imprimir", "Contas individuais criadas pela gestão: desative quem saiu, transfira as turmas"].map((t) => (
                   <li key={t} className="flex gap-3">
                     <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-[#64d2ff]" />
                     {t}
@@ -256,6 +256,7 @@ export function Landing() {
             <ul className="mt-12 overflow-hidden rounded-[14px] bg-surface shadow-e1">
               {[
                 [Lock, "#8e8e93", "Somente eu, por padrão", "Observações individuais nascem privadas."],
+                [Users, "var(--accent)", "Contas criadas pela escola", "Cada professor tem acesso individual, criado pela gestão — e desativado quando sai."],
                 [KeyRound, "var(--warning)", "Convite com dois fatores", "Código de uso único + data de nascimento da criança. Saber o nome não basta."],
                 [EyeOff, "var(--family)", "Cada família vê o próprio filho", "Fotos e documentos ficam fora de links públicos."],
                 [Sparkles, "var(--notes)", "Assistente com nomes ocultados", "Os nomes saem antes de qualquer envio, e nada é publicado sem a sua revisão. Sem diagnósticos."],
@@ -280,12 +281,12 @@ export function Landing() {
 
         {/* Como começar — é uma sequência de verdade, por isso numerada */}
         <section aria-labelledby="comecar-h" className="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-32">
-          <h2 id="comecar-h" className={`${display} max-w-3xl text-[clamp(2rem,5vw,3.5rem)] leading-[1.05]`}>Segunda-feira, 7h10. Sua turma já está no Trilha.</h2>
+          <h2 id="comecar-h" className={`${display} max-w-3xl text-[clamp(2rem,5vw,3.5rem)] leading-[1.05]`}>Segunda-feira, 7h10. A escola inteira já está no Trilha.</h2>
           <ol className="mt-14 grid gap-5 md:grid-cols-3">
             {[
-              [Users, "var(--math)", "Crie a turma", "Escolha a etapa, o ano e o turno. Leva menos de um minuto."],
-              [ClipboardList, "var(--writing)", "Cole a lista da secretaria", "Um nome por linha, com a data de nascimento. Direto da planilha."],
-              [Printer, "var(--family)", "Mande os bilhetes", "Imprima um convite para cada família e cole na agenda — ou envie pelo WhatsApp."],
+              [ShieldCheck, "var(--math)", "A gestão cadastra a escola", "Período letivo e calendário: envie o arquivo e o Trilha encontra feriados, reuniões e fim de bimestre."],
+              [Users, "var(--writing)", "Cria a conta de cada professor", "Acesso individual, com senha trocada no primeiro login. Professores criam as turmas colando a lista da secretaria."],
+              [Printer, "var(--family)", "Professores convidam as famílias", "Um bilhete com código para cada criança, para colar na agenda — ou enviado pelo WhatsApp."],
             ].map(([Icon, tint, t, d], i) => {
               const I = Icon as typeof Users;
               return (
@@ -303,7 +304,7 @@ export function Landing() {
             })}
           </ol>
           <p className="mt-8 text-callout text-label-2">
-            Sua escola já usa o Trilha? Peça um código à coordenação — ou a uma colega — e entre direto na equipe.
+            Sua escola já usa o Trilha? A conta de professor é criada pela gestão — peça a sua ou use o código que recebeu.
           </p>
         </section>
 
@@ -314,7 +315,7 @@ export function Landing() {
             <h2 className={`${display} mx-auto mt-6 max-w-3xl text-[clamp(2.1rem,5.5vw,4rem)] leading-[1.04]`}>Sua turma já tem história. Comece a registrar.</h2>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link href="/criar-conta" className="press inline-flex h-[50px] items-center justify-center rounded-full bg-white px-7 text-headline text-[#0062e0] hover:bg-white/90">
-                Criar a minha turma
+                Cadastrar minha escola
               </Link>
               <Link href="/entrar" className="inline-flex h-[50px] items-center justify-center rounded-full px-6 text-headline text-white hover:bg-white/10">
                 Já tenho conta

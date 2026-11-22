@@ -21,14 +21,15 @@ import { BrandMark } from "@/components/brand";
 import { SegmentedControl, Select, TextArea, TextField } from "@/components/ui/fields";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
-import { createSchoolAction, configureTermsAction, finishOnboardingAction } from "@/server/actions/onboarding";
+import { configureTermsAction, finishOnboardingAction } from "@/server/actions/onboarding";
 import { createClassAction, addStudentsAction } from "@/server/actions/classes";
 import { saveEntryAction } from "@/server/actions/journal";
 import { parseRoster } from "@/components/classes/class-tools";
 import { stageLabels, shiftLabels, type Stage } from "@/lib/vocabulary";
 import { todayISO } from "@/lib/format";
 import { FeatureRow, Group, GroupRow, OnboardingFlow, useCanInstall, type Step } from "./onboarding-ui";
-import { TeamInviteSheet } from "@/components/invites/invite-ui";
+import { AddPersonSheet } from "@/components/invites/team-accounts";
+import { CalendarImport } from "@/components/calendar/calendar-import";
 
 const BLUE: [string, string] = ["#4BA3FF", "#0062E0"];
 const ORANGE: [string, string] = ["#FFB340", "#FF8A00"];
@@ -104,14 +105,11 @@ function Summary({ items }: { items: string[] }) {
 }
 
 /** Configuração inicial da professora: uma decisão por tela, e valor percebido logo no fim. */
-export function Wizard({ firstName, hasSchool: hasSchoolAtStart, schoolName }: { firstName: string; hasSchool: boolean; schoolName?: string }) {
-  // Congelado na abertura: criar a escola atualiza a página e não deve tirar a etapa do lugar.
-  const [hasSchool] = useState(hasSchoolAtStart);
+export function Wizard({ firstName, schoolName }: { firstName: string; schoolName?: string }) {
   const [cur, setCur] = useState("welcome");
   const [pending, start] = useTransition();
   const toast = useToast();
   const canInstall = useCanInstall();
-  const [school, setSchool] = useState({ name: "", city: "", state: "SP" });
   const [stage, setStage] = useState<Stage>("fundamental_1");
   const [grade, setGrade] = useState(3);
   const [letter, setLetter] = useState("A");
@@ -119,15 +117,9 @@ export function Wizard({ firstName, hasSchool: hasSchoolAtStart, schoolName }: {
   const [classId, setClassId] = useState<string | null>(null);
   const [className, setClassName] = useState("");
   const [roster, setRoster] = useState("");
-  const [structure, setStructure] = useState<"bimestre" | "trimestre">("bimestre");
-  const year = new Date().getFullYear();
-  const [startsOn, setStartsOn] = useState(`${year}-02-02`);
-  const [endsOn, setEndsOn] = useState(`${year}-12-15`);
   const [studentsAdded, setStudentsAdded] = useState(0);
   const [firstNote, setFirstNote] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
-  const [teamOpen, setTeamOpen] = useState(false);
-  const [invitedCoord, setInvitedCoord] = useState(false);
   const parsed = useMemo(() => parseRoster(roster), [roster]);
 
   const next = () => setCur((k) => stepsRef.current[stepsRef.current.findIndex((x) => x.key === k) + 1]?.key ?? k);
@@ -171,46 +163,6 @@ export function Wizard({ firstName, hasSchool: hasSchoolAtStart, schoolName }: {
       ),
       primary: { label: "Continuar", onClick: next },
     },
-    ...(!hasSchool
-      ? [
-          {
-            key: "school",
-            icon: School,
-            tint: BLUE,
-            title: "Sua escola",
-            description: "Se a sua rede já usa o Trilha, peça um convite à coordenação. Se não, cadastre a escola agora.",
-            body: (
-              <div className="space-y-4">
-                <TextField label="Nome da escola" value={school.name} onChange={(e) => setSchool({ ...school, name: e.target.value })} placeholder="Ex.: EMEF Jardim das Flores" />
-                <div className="grid grid-cols-[minmax(0,1fr)_88px] gap-3">
-                  <TextField label="Cidade" value={school.city} onChange={(e) => setSchool({ ...school, city: e.target.value })} />
-                  <TextField
-                    label="UF"
-                    value={school.state}
-                    maxLength={2}
-                    onChange={(e) =>
-                      setSchool({
-                        ...school,
-                        state: e.target.value.toUpperCase(),
-                      })
-                    }
-                  />
-                </div>
-              </div>
-            ),
-            primary: {
-              label: "Continuar",
-              loading: pending,
-              disabled: school.name.trim().length < 3 || school.city.trim().length < 2,
-              onClick: () =>
-                run(async () => {
-                  const r = await createSchoolAction(school);
-                  return r.ok ? true : fail(r.error);
-                }),
-            },
-          } satisfies Step,
-        ]
-      : []),
     {
       key: "stage",
       icon: GraduationCap,
@@ -331,65 +283,6 @@ export function Wizard({ firstName, hasSchool: hasSchoolAtStart, schoolName }: {
         onClick: next,
       },
     },
-    // O calendário é da escola: só quem cadastra a escola define. Professor convidado pula.
-    ...(!hasSchool
-      ? [
-          {
-            key: "terms",
-            icon: CalendarRange,
-            tint: GREEN,
-            title: "Período letivo",
-            description: "Como a sua escola divide o ano?",
-            body: (
-              <div className="space-y-4">
-                <SegmentedControl
-                  label="Divisão"
-                  value={structure}
-                  onChange={setStructure}
-                  options={[
-                    { value: "bimestre", label: "Bimestres" },
-                    { value: "trimestre", label: "Trimestres" },
-                  ]}
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <TextField label="Início das aulas" type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
-                  <TextField label="Fim das aulas" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
-                </div>
-              </div>
-            ),
-            primary: {
-              label: "Continuar",
-              loading: pending,
-              onClick: () =>
-                run(async () => {
-                  const r = await configureTermsAction({
-                    structure,
-                    startsOn,
-                    endsOn,
-                  });
-                  return r.ok ? true : fail(r.error ?? "Confira as datas.");
-                }),
-            },
-          } satisfies Step,
-        ]
-      : []),
-    ...(!hasSchool
-      ? [
-          {
-            key: "team",
-            icon: Users,
-            tint: INDIGO,
-            title: "Convide a coordenação",
-            description: "Mande um código para a coordenação da sua escola entrar no Trilha. Ela acompanha as turmas, mas só vê o que você compartilhar.",
-            body: <Summary items={["Seus registros continuam privados", "Você escolhe o que compartilhar, um a um", "Você pode convidar outros professores depois, em Ajustes"]} />,
-            primary: {
-              label: invitedCoord ? "Continuar" : "Convidar coordenação",
-              onClick: () => (invitedCoord ? next() : setTeamOpen(true)),
-            },
-            secondary: invitedCoord ? undefined : { label: "Agora não", onClick: next },
-          } satisfies Step,
-        ]
-      : []),
     {
       key: "first-note",
       icon: NotebookPen,
@@ -452,7 +345,6 @@ export function Wizard({ firstName, hasSchool: hasSchoolAtStart, schoolName }: {
           items={[
             ...(className ? [`Turma ${className} criada`] : []),
             ...(studentsAdded ? [`${studentsAdded} ${studentsAdded === 1 ? "aluno com histórico pronto" : "alunos com histórico pronto"}`] : []),
-            ...(!hasSchool ? [`Ano dividido em ${structure === "bimestre" ? "bimestres" : "trimestres"}`] : []),
             ...(noteSaved ? ["Primeiro registro guardado"] : []),
           ]}
         />
@@ -473,7 +365,6 @@ export function Wizard({ firstName, hasSchool: hasSchoolAtStart, schoolName }: {
   return (
     <>
       <OnboardingFlow steps={steps} index={index} onBack={() => setCur(steps[Math.max(0, index - 1)].key)} />
-      <TeamInviteSheet open={teamOpen} defaultRole="coordinator" onClose={() => setTeamOpen(false)} onCreated={() => setInvitedCoord(true)} />
     </>
   );
 }
@@ -551,4 +442,118 @@ export function FamilyWelcome({ firstName, childName, schoolName }: { firstName:
     steps.findIndex((x) => x.key === cur),
   );
   return <OnboardingFlow steps={steps} index={index} onBack={() => setCur(steps[Math.max(0, index - 1)].key)} />;
+}
+
+/**
+ * Primeiro acesso de quem cadastrou a escola (direção ou coordenação):
+ * período letivo, equipe com contas individuais e calendário.
+ */
+export function SchoolWelcome({ firstName, schoolName }: { firstName: string; schoolName: string }) {
+  const [cur, setCur] = useState("welcome");
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const [structure, setStructure] = useState<"bimestre" | "trimestre">("bimestre");
+  const year = new Date().getFullYear();
+  const [startsOn, setStartsOn] = useState(`${year}-02-02`);
+  const [endsOn, setEndsOn] = useState(`${year}-12-15`);
+  const [people, setPeople] = useState<{ name: string; role: "teacher" | "coordinator" }[]>([]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [datesSaved, setDatesSaved] = useState(0);
+  const stepsRef = useRef<Step[]>([]);
+  const next = () => setCur((k) => stepsRef.current[stepsRef.current.findIndex((x) => x.key === k) + 1]?.key ?? k);
+
+  const steps: Step[] = [
+    {
+      key: "welcome",
+      noBack: true,
+      hero: <Welcome firstName={firstName} />,
+      title: `Boas-vindas, ${firstName}`,
+      description: `${schoolName} está no Trilha. Em três passos, a escola fica pronta para a equipe.`,
+      body: (
+        <ul className="mx-auto max-w-sm space-y-6">
+          <FeatureRow icon={ShieldCheck} color="#34C759" title="Contas individuais">
+            Você cria o acesso de cada professor e desativa quando alguém sai da escola.
+          </FeatureRow>
+          <FeatureRow icon={CalendarRange} color="#FF9500" title="Calendário da escola">
+            Envie o arquivo do calendário: o Trilha encontra feriados, reuniões e fim de bimestre.
+          </FeatureRow>
+          <FeatureRow icon={ChartSpline} color="#007AFF" title="Visão pedagógica">
+            Sondagens por turma, sem rankings, para apoiar quem está na sala de aula.
+          </FeatureRow>
+        </ul>
+      ),
+      primary: { label: "Continuar", onClick: next },
+    },
+    {
+      key: "terms",
+      icon: CalendarRange,
+      tint: GREEN,
+      title: "Período letivo",
+      description: "Como a escola divide o ano?",
+      body: (
+        <div className="space-y-4">
+          <SegmentedControl label="Divisão" value={structure} onChange={setStructure} options={[{ value: "bimestre", label: "Bimestres" }, { value: "trimestre", label: "Trimestres" }]} />
+          <div className="grid grid-cols-2 gap-3">
+            <TextField label="Início das aulas" type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
+            <TextField label="Fim das aulas" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+          </div>
+        </div>
+      ),
+      primary: {
+        label: "Continuar",
+        loading: pending,
+        onClick: () =>
+          start(async () => {
+            const r = await configureTermsAction({ structure, startsOn, endsOn });
+            if (!r.ok) return void toast({ title: r.error ?? "Confira as datas.", tone: "error" });
+            next();
+          }),
+      },
+    },
+    {
+      key: "team",
+      icon: Users,
+      tint: TEAL,
+      title: "Monte a equipe",
+      description: "Crie a conta de cada professor. Eles recebem um acesso individual e trocam a senha no primeiro acesso.",
+      body: people.length ? <Summary items={people.map((p) => `${p.name} · ${p.role === "teacher" ? "professor(a)" : "coordenação"}`)} /> : undefined,
+      primary: people.length ? { label: "Continuar", onClick: next } : { label: "Adicionar pessoa", onClick: () => setAddOpen(true) },
+      secondary: people.length ? { label: "Adicionar outra pessoa", onClick: () => setAddOpen(true) } : { label: "Fazer depois", onClick: next },
+    },
+    {
+      key: "calendar",
+      icon: CalendarRange,
+      tint: ORANGE,
+      title: "Calendário escolar",
+      description: "Envie o calendário do ano em PDF, foto ou texto. O Trilha encontra as datas importantes para você conferir.",
+      body: <CalendarImport scope="school" compact onSaved={(n) => setDatesSaved(n)} />,
+      primary: { label: "Continuar", onClick: next },
+      secondary: datesSaved ? undefined : { label: "Fazer depois", onClick: next },
+    },
+    {
+      key: "done",
+      noBack: true,
+      hero: <DoneHero />,
+      title: "Tudo pronto",
+      description: "A escola está configurada. Você acompanha tudo pela Visão geral e gerencia as contas em Equipe.",
+      body: (
+        <Summary
+          items={[
+            `Ano dividido em ${structure === "bimestre" ? "bimestres" : "trimestres"}`,
+            ...(people.length ? [`${people.length} ${people.length === 1 ? "conta criada" : "contas criadas"}`] : []),
+            ...(datesSaved ? [`${datesSaved} datas no calendário`] : []),
+          ]}
+        />
+      ),
+      primary: { label: "Ir para a visão geral", loading: pending, onClick: () => start(finish) },
+    },
+  ];
+  stepsRef.current = steps;
+  const index = Math.max(0, steps.findIndex((x) => x.key === cur));
+  return (
+    <>
+      <OnboardingFlow steps={steps} index={index} onBack={() => setCur(steps[Math.max(0, index - 1)].key)} />
+      <AddPersonSheet open={addOpen} onClose={() => setAddOpen(false)} onCreated={(p) => setPeople((l) => [...l, p])} />
+    </>
+  );
 }

@@ -274,48 +274,110 @@ async function login(browser, email, viewport = { width: 1280, height: 860 }) {
     expect((await status(marta, `/alunos/${ids.lucas}`)) === 200, "coordenação não abriu aluno da escola");
   });
 
-  await step("Onboarding: nova professora configura escola, turma e alunos", async () => {
-    const o = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "pt-BR", timezoneId: "America/Sao_Paulo" })).newPage();
-    o.setDefaultTimeout(30000);
-    await o.goto(`${BASE}/criar-conta`, { waitUntil: "networkidle" });
-    await o.getByLabel("Nome completo").fill("Laura Exemplo Teste");
-    await o.getByLabel("E-mail").fill(`prof${stamp}@exemplo.test`);
-    await o.getByLabel("Senha").fill("professora2026x");
-    await Promise.all([o.waitForURL(`${BASE}/boas-vindas`), o.getByRole("button", { name: "Continuar" }).click()]);
-    await o.getByRole("heading", { name: "Boas-vindas ao Trilha" }).waitFor();
-    await o.getByRole("button", { name: "Continuar" }).click();
-    await o.getByLabel("Nome da escola").fill(`EMEF Exemplo ${stamp}`);
-    await o.getByLabel("Cidade").fill("Campinas");
-    await o.getByRole("button", { name: "Continuar" }).click();
-    await o.getByRole("heading", { name: "Com quem você trabalha?" }).waitFor();
-    await o.getByRole("button", { name: "Continuar" }).click();
-    await o.getByRole("button", { name: "Criar 3º ano A" }).click();
-    await o.getByRole("heading", { name: "Seus alunos" }).waitFor();
-    await o.getByLabel("Lista de alunos").fill("Davi Exemplo Rocha\t04/04/2017\nEla Exemplo Prado\t11/11/2017");
-    await o.getByRole("button", { name: "Adicionar 2 alunos" }).click();
-    await o.getByRole("heading", { name: "Período letivo" }).waitFor();
-    await o.getByRole("button", { name: "Continuar" }).click();
-    await o.getByRole("heading", { name: "Convide a coordenação" }).waitFor();
-    await o.getByRole("button", { name: "Convidar coordenação" }).click();
-    await o.getByRole("button", { name: "Gerar convite" }).click();
-    staffCode = (await o.locator("p.font-mono").first().innerText()).trim();
-    expect(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(staffCode), `código de equipe inválido: ${staffCode}`);
-    await o.keyboard.press("Escape");
-    await o.waitForTimeout(400);
-    await o.getByRole("button", { name: "Continuar" }).click();
-    await o.getByRole("textbox", { name: "Registro", exact: true }).fill("Primeiro dia: a turma desenhou o caminho de casa até a escola.");
-    await o.getByRole("button", { name: "Salvar registro" }).click();
-    for (let n = 0; n < 2 && !(await o.getByRole("heading", { name: "Tudo pronto, Laura" }).isVisible()); n++) {
-      await o.waitForTimeout(450);
-      if (await o.getByRole("button", { name: "Continuar" }).isVisible()) await o.getByRole("button", { name: "Continuar" }).click();
+  const mobile = async () => {
+    const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "pt-BR", timezoneId: "America/Sao_Paulo" })).newPage();
+    p.setDefaultTimeout(30000);
+    return p;
+  };
+  // Professor(a) criado(a) pela gestão: entra com a senha temporária, troca e cria a turma
+  const firstAccess = async (p, email, temp, newPass, letter) => {
+    await p.goto(`${BASE}/entrar`, { waitUntil: "networkidle" });
+    await p.fill('input[name="email"]', email);
+    await p.fill('input[name="password"]', temp);
+    await Promise.all([p.waitForURL(`${BASE}/definir-senha`), p.click('button[type="submit"]')]);
+    await p.getByLabel("Nova senha", { exact: true }).fill(newPass);
+    await p.getByLabel("Repita a nova senha").fill(newPass);
+    await Promise.all([p.waitForURL(`${BASE}/boas-vindas`), p.getByRole("button", { name: "Salvar e continuar" }).click()]);
+    await p.getByRole("button", { name: "Continuar" }).click();
+    await p.getByRole("heading", { name: "Com quem você trabalha?" }).waitFor();
+    await p.getByRole("button", { name: "Continuar" }).click();
+    await p.getByRole("textbox", { name: "Turma" }).fill(letter);
+    await p.getByRole("button", { name: `Criar 3º ano ${letter}` }).click();
+    await p.getByRole("heading", { name: "Seus alunos" }).waitFor();
+  };
+  const finishWizard = async (p) => {
+    for (let n = 0; n < 3 && !(await p.getByRole("button", { name: "Começar a usar o Trilha" }).isVisible()); n++) {
+      await p.waitForTimeout(450);
+      for (const label of ["Agora não", "Continuar"]) if (await p.getByRole("button", { name: label }).isVisible()) { await p.getByRole("button", { name: label }).click(); break; }
     }
-    await o.getByText("2 alunos com histórico pronto").waitFor();
-    await Promise.all([o.waitForURL(`${BASE}/hoje`), o.getByRole("button", { name: "Começar a usar o Trilha" }).click()]);
+    await Promise.all([p.waitForURL(`${BASE}/hoje`), p.getByRole("button", { name: "Começar a usar o Trilha" }).click()]);
+  };
+  const createAccount = async (p, name, email, role = "Professor(a)") => {
+    await p.getByRole("radio", { name: role }).click().catch(() => p.getByRole("button", { name: role }).click());
+    await p.getByLabel("Nome completo").fill(name);
+    await p.getByLabel("E-mail").fill(email);
+    await p.getByRole("button", { name: "Criar conta" }).last().click();
+    return (await p.locator("[data-temp-password]").innerText()).trim();
+  };
+
+  let laura, teacherTemp;
+  await step("Gestão cadastra a escola e configura período, equipe e calendário", async () => {
+    laura = await mobile();
+    await laura.goto(`${BASE}/criar-conta`, { waitUntil: "networkidle" });
+    await laura.getByLabel("Nome da escola").fill(`EMEF Exemplo ${stamp}`);
+    await laura.getByLabel("Cidade").fill("Campinas");
+    await laura.getByLabel("Seu nome completo").fill("Laura Exemplo Diretora");
+    await laura.getByLabel("E-mail").fill(`dir${stamp}@exemplo.test`);
+    await laura.getByLabel("Senha").fill("diretora2026x");
+    await Promise.all([laura.waitForURL(`${BASE}/boas-vindas`), laura.getByRole("button", { name: "Cadastrar a escola" }).click()]);
+    await laura.getByRole("heading", { name: "Boas-vindas, Laura" }).waitFor();
+    await laura.getByRole("button", { name: "Continuar" }).click();
+    await laura.getByRole("heading", { name: "Período letivo" }).waitFor();
+    await laura.getByRole("button", { name: "Continuar" }).click();
+    await laura.getByRole("heading", { name: "Monte a equipe" }).waitFor();
+    await laura.getByRole("button", { name: "Adicionar pessoa" }).click();
+    teacherTemp = await createAccount(laura, "Ana Exemplo Professora", `ana${stamp}@exemplo.test`);
+    expect(/^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(teacherTemp), `senha temporária inválida: ${teacherTemp}`);
+    await laura.keyboard.press("Escape");
+    await laura.waitForTimeout(400);
+    await laura.getByRole("button", { name: "Continuar" }).click();
+    await laura.getByRole("heading", { name: "Calendário escolar" }).waitFor();
+    await laura.getByRole("button", { name: "Prefiro colar o texto" }).click();
+    await laura.getByLabel("Texto do calendário").fill("02/02 – Início das aulas\n21 de abril – Tiradentes\n13 a 24/07 – Férias escolares\n09/12 Reunião de pais e mestres");
+    await laura.getByRole("button", { name: "Encontrar as datas" }).click();
+    await laura.getByText("4 datas encontradas").waitFor();
+    await laura.getByRole("button", { name: "Adicionar 4 datas" }).click();
+    await laura.getByText("4 datas adicionadas").waitFor();
+    await laura.getByRole("button", { name: "Continuar" }).click();
+    await laura.getByRole("heading", { name: "Tudo pronto" }).waitFor();
+    await Promise.all([laura.waitForURL(`${BASE}/coordenacao`), laura.getByRole("button", { name: "Ir para a visão geral" }).click()]);
+    const n = sql(`select count(*) from calendar_events e join schools s on s.id=e.school_id where s.name='EMEF Exemplo ${stamp}'`);
+    expect(n === "4", `esperava 4 datas no calendário, veio ${n}`);
   });
 
-  await step("Coordenação entra pelo convite da professora e vê a turma", async () => {
-    const c = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "pt-BR", timezoneId: "America/Sao_Paulo" })).newPage();
-    c.setDefaultTimeout(30000);
+  await step("Professora criada pela gestão troca a senha temporária e cria a turma", async () => {
+    const ana = await mobile();
+    await firstAccess(ana, `ana${stamp}@exemplo.test`, teacherTemp, "anaprofessora2026", "A");
+    await ana.getByLabel("Lista de alunos").fill("Davi Exemplo Rocha\t04/04/2017\nEla Exemplo Prado\t11/11/2017");
+    await ana.getByRole("button", { name: "Adicionar 2 alunos" }).click();
+    expect(!(await ana.getByRole("heading", { name: "Período letivo" }).isVisible()), "professor não deve definir o calendário da escola");
+    await finishWizard(ana);
+    // a senha temporária deixou de funcionar
+    const again = await mobile();
+    await again.goto(`${BASE}/entrar`, { waitUntil: "networkidle" });
+    await again.fill('input[name="email"]', `ana${stamp}@exemplo.test`);
+    await again.fill('input[name="password"]', teacherTemp);
+    await again.click('button[type="submit"]');
+    await again.getByText("E-mail ou senha incorretos").waitFor();
+  });
+
+  await step("Professor não cria conta sozinho: cadastro é só para a gestão", async () => {
+    const p = await mobile();
+    await p.goto(`${BASE}/criar-conta`, { waitUntil: "networkidle" });
+    await p.getByRole("radio", { name: "Sou professor(a)" }).click().catch(() => p.getByRole("button", { name: "Sou professor(a)" }).click());
+    await p.getByText("A conta de professor é criada pela").waitFor();
+    expect(!(await p.getByLabel("Senha").isVisible()), "formulário de conta avulsa de professor ainda aparece");
+  });
+
+  await step("Coordenação entra pelo código gerado pela gestão e vê a turma", async () => {
+    await laura.goto(`${BASE}/equipe`, { waitUntil: "networkidle" });
+    await laura.getByRole("button", { name: "Adicionar" }).first().click();
+    await laura.getByRole("button", { name: "Prefiro mandar um código de convite" }).click();
+    await laura.getByRole("radio", { name: "Coordenação" }).last().click().catch(() => {});
+    await laura.getByRole("button", { name: "Gerar convite" }).click();
+    staffCode = (await laura.locator("p.font-mono").last().innerText()).trim();
+    expect(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(staffCode), `código inválido: ${staffCode}`);
+    const c = await mobile();
     await c.goto(`${BASE}/convite?codigo=${staffCode}`, { waitUntil: "networkidle" });
     await c.getByRole("button", { name: "Continuar" }).click();
     await c.getByRole("heading", { name: "Entrar na coordenação" }).waitFor();
@@ -336,50 +398,55 @@ async function login(browser, email, viewport = { width: 1280, height: 860 }) {
     expect(codes.length >= 1 && codes.every((x) => /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(x.trim())), `códigos: ${codes}`);
   });
 
-  await step("Professora convida um colega; coordenação desativa quando ele sai", async () => {
-    // 1. Helena (professora, sem cargo de gestão) convida um colega professor
+  await step("Professora indica um colega; gestão cria a conta; depois desativa e transfere a turma", async () => {
+    // 1. Helena (sem cargo de gestão) não cria conta: indica
     await t.goto(`${BASE}/equipe`, { waitUntil: "networkidle" });
-    await t.getByRole("button", { name: "Convidar um colega" }).click();
-    await t.getByRole("button", { name: "Gerar convite" }).click();
-    const code = (await t.locator("p.font-mono").first().innerText()).trim();
-    await t.keyboard.press("Escape");
-    // 2. O colega entra pelo código e cria a própria turma (sem mexer no calendário da escola)
-    const pc = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "pt-BR", timezoneId: "America/Sao_Paulo" })).newPage();
-    pc.setDefaultTimeout(30000);
-    await pc.goto(`${BASE}/convite?codigo=${code}`, { waitUntil: "networkidle" });
-    await pc.getByRole("button", { name: "Continuar" }).click();
-    await pc.getByRole("heading", { name: "Entrar como professor(a)" }).waitFor();
-    await pc.getByLabel("Seu nome").fill(`Pedro Colega ${stamp}`);
-    await pc.getByLabel("E-mail").fill(`pedro${stamp}@exemplo.test`);
-    await pc.getByLabel("Senha").fill("pedrocolega2026");
-    await Promise.all([pc.waitForURL(`${BASE}/boas-vindas`), pc.getByRole("button", { name: "Confirmar e entrar" }).click()]);
-    await pc.getByRole("button", { name: "Continuar" }).click();
-    await pc.getByRole("heading", { name: "Com quem você trabalha?" }).waitFor();
-    await pc.getByRole("button", { name: "Continuar" }).click();
-    await pc.getByRole("textbox", { name: "Turma" }).fill("P");
-    await pc.getByRole("button", { name: "Criar 3º ano P" }).click();
-    await pc.getByRole("button", { name: "Adicionar depois" }).click();
-    expect(!(await pc.getByRole("heading", { name: "Período letivo" }).isVisible()), "professor convidado não deve redefinir o calendário");
-    await pc.getByRole("button", { name: "Agora não" }).click();
-    for (let n = 0; n < 2 && !(await pc.getByRole("button", { name: "Começar a usar o Trilha" }).isVisible()); n++) {
-      await pc.waitForTimeout(450);
-      if (await pc.getByRole("button", { name: "Continuar" }).isVisible()) await pc.getByRole("button", { name: "Continuar" }).click();
-    }
-    await Promise.all([pc.waitForURL(`${BASE}/hoje`), pc.getByRole("button", { name: "Começar a usar o Trilha" }).click()]);
-    // 3. A coordenação desativa o acesso e passa a turma para a Helena
+    await t.getByRole("button", { name: "Indicar um colega" }).click();
+    await t.getByLabel("Nome do colega").fill(`Pedro Colega ${stamp}`);
+    await t.getByLabel("E-mail").fill(`pedro${stamp}@exemplo.test`);
+    await t.getByRole("button", { name: "Enviar indicação" }).click();
+    await t.getByText("Indicação enviada").waitFor();
+    const nUsers = sql(`select count(*) from users where email='pedro${stamp}@exemplo.test'`);
+    expect(nUsers === "0", "indicação não pode criar conta sozinha");
+    // 2. A coordenação aprova e cria a conta individual
     const { page: mk } = await login(browser, "marta@trilha.demo", { width: 390, height: 844 });
+    await mk.goto(`${BASE}/equipe`, { waitUntil: "networkidle" });
+    await mk.getByText(`Pedro Colega ${stamp}`).waitFor();
+    await mk.getByRole("button", { name: "Criar conta" }).first().click();
+    const temp = await createAccount(mk, `Pedro Colega ${stamp}`, `pedro${stamp}@exemplo.test`);
+    await mk.keyboard.press("Escape");
+    // 3. Ele entra, troca a senha e cria a turma
+    const pc = await mobile();
+    await firstAccess(pc, `pedro${stamp}@exemplo.test`, temp, "pedrocolega2026", "P");
+    await pc.getByRole("button", { name: "Adicionar depois" }).click();
+    await finishWizard(pc);
+    // 4. Saiu da escola: a coordenação desativa e passa a turma para a Helena
     await mk.goto(`${BASE}/equipe`, { waitUntil: "networkidle" });
     await mk.getByRole("button", { name: new RegExp(`Pedro Colega ${stamp}`) }).click();
     await mk.getByRole("button", { name: "Desativar acesso" }).click();
     await mk.getByLabel(/As turmas de Pedro/).selectOption({ label: "Helena Prado" });
     await mk.getByRole("button", { name: "Desativar acesso de Pedro" }).click();
     await mk.getByText("Acesso de Pedro desativado").waitFor();
-    // 4. Ele perde o acesso na hora; a turma e as conversas ficam com a Helena
     await pc.goto(`${BASE}/hoje`, { waitUntil: "networkidle" });
     expect(new URL(pc.url()).pathname === "/entrar", "sessão do professor desativado continuou valendo");
     const owner = sql(`select u.email from teaching_assignments a join users u on u.id=a.user_id join classes c on c.id=a.class_id where c.name='3º ano P' order by a.created_at desc limit 1`);
     expect(owner === "helena@trilha.demo", `turma deveria ir para a Helena, foi para ${owner}`);
-    await mk.getByRole("button", { name: new RegExp(`Pedro Colega ${stamp}`) }).waitFor();
+  });
+
+  await step("Relatórios para imprimir: sondagem, notas (0 a 10), panorama e ficha", async () => {
+    const roundId = sql(`select r.id from assessment_rounds r join classes c on c.id=r.class_id where c.name='3º ano A' and c.school_id=(select id from schools where short_name='Jardim das Acácias') order by r.applied_on desc limit 1`);
+    await t.goto(`${BASE}/imprimir/sondagem/${roundId}`, { waitUntil: "networkidle" });
+    await t.getByRole("heading", { name: "Distribuição da turma" }).waitFor();
+    const c3a = sql(`select id from classes where name='3º ano A' and school_id=(select id from schools where short_name='Jardim das Acácias') and archived_at is null`);
+    await t.goto(`${BASE}/imprimir/notas/${c3a}`, { waitUntil: "networkidle" });
+    await t.getByRole("heading", { name: /Mapa de notas/ }).waitFor();
+    const text = await t.locator("table").first().innerText();
+    expect(!/\b(ND|ED|PD)\b/.test(text), "ainda há conceitos no lugar de notas");
+    await t.goto(`${BASE}/imprimir/sondagens`, { waitUntil: "networkidle" });
+    await t.getByRole("heading", { name: "Panorama das sondagens" }).waitFor();
+    await t.goto(`${BASE}/imprimir/aluno/${ids.lucas}`, { waitUntil: "networkidle" });
+    await t.getByRole("heading", { name: "Notas por bimestre (0 a 10)" }).waitFor();
+    expect((await status(f, `/imprimir/aluno/${ids.lucas}`)) !== 200 || new URL(f.url()).pathname !== `/imprimir/aluno/${ids.lucas}`, "família abriu página de impressão da escola");
   });
 
   await step("Sem sessão: redireciona para entrar e bloqueia arquivos", async () => {

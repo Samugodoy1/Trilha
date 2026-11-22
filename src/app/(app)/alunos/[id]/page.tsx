@@ -325,7 +325,7 @@ function GradesTable({ grades }: { grades: Grade[] }) {
   const subjects = [...new Set(grades.map((g) => g.subject))];
   return (
     <section aria-labelledby="tabela-notas">
-      <SectionTitle id="tabela-notas">Notas e conceitos</SectionTitle>
+      <SectionTitle id="tabela-notas">Notas</SectionTitle>
       <div className="overflow-x-auto rounded-xl bg-surface shadow-e1">
         <table className="w-full min-w-[480px] text-left">
           <thead>

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { SessionContext } from "../session";
 import { familyStudents } from "./shell";
@@ -94,7 +94,23 @@ export async function getFamilyAgenda(ctx: SessionContext, child: FamilyStudent)
         .from(schema.media)
         .where(and(eq(schema.media.ownerType, "task"), inArray(schema.media.ownerId, tasks.map((t) => t.t.id))))
     : [];
+  // Calendário escolar (feriados, reuniões, fim de bimestre) que a escola deixou visível para as famílias
+  const calendar = await db
+    .select({ id: schema.calendarEvents.id, date: schema.calendarEvents.date, endDate: schema.calendarEvents.endDate, title: schema.calendarEvents.title, kind: schema.calendarEvents.kind })
+    .from(schema.calendarEvents)
+    .where(
+      and(
+        eq(schema.calendarEvents.schoolId, child.schoolId),
+        eq(schema.calendarEvents.visibleToFamilies, true),
+        or(isNull(schema.calendarEvents.classId), eq(schema.calendarEvents.classId, child.classId)),
+        gte(schema.calendarEvents.date, since),
+        lte(schema.calendarEvents.date, addDays(todayISO(), 120)),
+      ),
+    )
+    .orderBy(asc(schema.calendarEvents.date));
+  const seenCal = new Set<string>();
   return {
+    calendar: calendar.filter((c) => (seenCal.has(`${c.date}|${c.title}`) ? false : (seenCal.add(`${c.date}|${c.title}`), true))),
     announcements: anns.map(({ a, author }) => ({ ...a, author, response: responses.find((r) => r.announcementId === a.id) ?? null })),
     tasks: tasks.map(({ t, subject, author }) => ({
       ...t,

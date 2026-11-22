@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ClipboardList, Lock, Plus, Archive } from "lucide-react";
+import { ClipboardList, Lock, Plus, Archive, Printer } from "lucide-react";
 import { requireRole } from "@/server/session";
 import { isTeacher, isUuid, pageGuard } from "@/server/access";
 import { getClassDetail, getClassFamilies } from "@/server/queries/classes";
@@ -142,19 +142,26 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
 
       {tab === "avaliacoes" && (
         <div className="space-y-8">
-          {teacherCanEdit && (
-            <div className="flex justify-end">
-              <NewGradeItemButton
-                classId={d.cls.id}
-                terms={d.terms}
-                subjects={d.subjects}
-                defaultSubjectId={d.myAssignment?.subjectId}
-                defaultKind={ctx.school.evaluationModel === "concept" && d.cls.stage === "fundamental_1" ? "concept" : "numeric"}
-                currentTermId={term?.id}
-              />
+          {(teacherCanEdit || d.gradeItems.length > 0) && (
+            <div className="flex flex-wrap justify-end gap-2">
+              {d.gradeItems.length > 0 && (
+                <Button size="sm" variant="gray" icon={Printer} href={`/imprimir/notas/${d.cls.id}`}>
+                  Imprimir notas
+                </Button>
+              )}
+              {teacherCanEdit && (
+                <NewGradeItemButton
+                  classId={d.cls.id}
+                  terms={d.terms}
+                  subjects={d.subjects}
+                  defaultSubjectId={d.myAssignment?.subjectId}
+                  defaultKind={ctx.school.evaluationModel === "concept" ? "concept" : "numeric"}
+                  currentTermId={term?.id}
+                />
+              )}
             </div>
           )}
-          {d.gradeItems.length === 0 && <EmptyState icon={ClipboardList} title="Nenhuma avaliação" message="Crie avaliações com nota, conceito ou parecer descritivo, como a escola preferir." />}
+          {d.gradeItems.length === 0 && <EmptyState icon={ClipboardList} title="Nenhuma avaliação" message="Crie provas e trabalhos com nota de 0 a 10 — ou um parecer descritivo, quando fizer sentido." />}
           {[...itemsByTerm.entries()].map(([termName, list]) => (
             <section key={termName}>
               <SectionTitle>{termName}</SectionTitle>

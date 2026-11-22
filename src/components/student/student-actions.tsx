@@ -13,6 +13,7 @@ import {
   Share,
   Sparkles,
   UserPlus,
+  Printer,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
@@ -106,6 +107,7 @@ export function StudentActions({
             { label: "Comparar bimestres", icon: ChartColumnIncreasing, href: `/alunos/${studentId}/comparar` },
             { label: "Gerar parecer", icon: FileText, href: `/relatorios/novo?aluno=${studentId}` },
             { label: "Adicionar ao portfólio", icon: ImagePlus, onSelect: () => setPortfolio(true) },
+            { label: "Imprimir ficha", icon: Printer, href: `/imprimir/aluno/${studentId}` },
             ...(canInvite ? [{ separator: true } as const, { label: "Convidar responsável", icon: UserPlus, onSelect: () => setInvite(true) }] : []),
           ]}
         >

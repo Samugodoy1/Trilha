@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import { addDays, todayISO, weekStart, diffDays, isoFromTimestamp } from "@/lib/format";
 import type { SessionContext } from "../session";
 import { displayName, getClasses, getCurrentTerm } from "./common";
+import { calendarKindLabel } from "@/lib/calendar-parse";
 
 export type TodayItem = {
   id: string;
@@ -218,8 +219,24 @@ export async function getTeacherToday(ctx: SessionContext) {
         .where(and(inArray(schema.tasks.classId, classIds), eq(schema.tasks.authorId, ctx.user.id), gte(schema.tasks.dueOn, today), lte(schema.tasks.dueOn, horizon)))
         .orderBy(asc(schema.tasks.dueOn))
     : [];
+  const calendar = await db
+    .select({ id: schema.calendarEvents.id, date: schema.calendarEvents.date, title: schema.calendarEvents.title, kind: schema.calendarEvents.kind, classId: schema.calendarEvents.classId })
+    .from(schema.calendarEvents)
+    .where(
+      and(
+        eq(schema.calendarEvents.schoolId, ctx.school.id),
+        classIds.length ? or(isNull(schema.calendarEvents.classId), inArray(schema.calendarEvents.classId, classIds)) : isNull(schema.calendarEvents.classId),
+        gte(schema.calendarEvents.date, today),
+        lte(schema.calendarEvents.date, horizon),
+      ),
+    )
+    .orderBy(asc(schema.calendarEvents.date));
   const className = (id: string | null) => classes.find((c) => c.id === id)?.name;
+  const calSeen = new Set<string>();
   const upcoming = [
+    ...calendar
+      .filter((c) => (calSeen.has(`${c.date}|${c.title}`) ? false : (calSeen.add(`${c.date}|${c.title}`), true)))
+      .map((c) => ({ id: c.id, date: c.date, title: c.title, detail: c.classId ? className(c.classId) : "Toda a escola", type: calendarKindLabel[c.kind], href: "/calendario" })),
     ...events.map((e) => ({ id: e.id, date: isoFromTimestamp(e.startsAt!), title: e.title, detail: e.classId ? className(e.classId) : "Toda a escola", type: e.kind === "reuniao" ? "Reunião" : e.kind === "autorizacao" ? "Passeio" : "Evento", href: "/hoje" })),
     ...assessments.map((a) => ({ id: a.id, date: a.date, title: `${a.title}${a.subject ? ` · ${a.subject}` : ""}`, detail: className(a.classId), type: "Avaliação", href: `/avaliacoes/${a.id}` })),
     ...tasks.map((t) => ({ id: t.id, date: t.dueOn!, title: t.title, detail: className(t.classId), type: "Entrega", href: "/tarefas" })),

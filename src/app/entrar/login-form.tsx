@@ -15,6 +15,7 @@ const demo = [
   { email: "juliana@familia.demo", name: "Juliana Ribeiro", hue: 340, role: "Mãe do Lucas e da Sofia" },
   { email: "carlos@familia.demo", name: "Carlos Nunes", hue: 200, role: "Pai da Ana Clara" },
   { email: "marta@trilha.demo", name: "Marta Sales", hue: 280, role: "Coordenação pedagógica" },
+  { email: "paulo@trilha.demo", name: "Paulo Andrade", hue: 30, role: "Direção · cria as contas da equipe" },
   { email: "beatriz@trilha.demo", name: "Beatriz Lima", hue: 120, role: "Professora · outra escola" },
 ];
 
@@ -66,7 +67,7 @@ export function LoginForm({ next, showDemo = true }: { next?: string; showDemo?:
             Recebi um convite da escola
           </Link>
           <Link href="/criar-conta" className="text-label-2 hover:text-label">
-            Sou professor(a) e quero criar uma conta
+            Cadastrar minha escola
           </Link>
         </div>
       </form>

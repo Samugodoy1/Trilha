@@ -139,6 +139,8 @@ export const users = pgTable(
     hue: integer("hue").notNull().default(160),
     createdAt: createdAt(),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    /** Conta criada pela gestão com senha temporária: troca obrigatória no primeiro acesso. */
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
   },
   (t) => [uniqueIndex("users_email_idx").on(t.email)],
 );
@@ -752,4 +754,47 @@ export const dismissals = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.itemKey] })],
+);
+
+/**
+ * Indicação de colega: um professor sugere alguém para a equipe; a gestão ou a
+ * coordenação aprova (e cria a conta) ou recusa.
+ */
+export const accessRequests = pgTable(
+  "access_requests",
+  {
+    id: id(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    requestedById: uuid("requested_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    note: text("note"),
+    status: text("status").$type<"pending" | "approved" | "declined">().notNull().default("pending"),
+    decidedById: uuid("decided_by_id").references(() => users.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("access_requests_school_idx").on(t.schoolId)],
+);
+
+export type CalendarKind = "feriado" | "recesso" | "inicio_aulas" | "fim_aulas" | "inicio_bimestre" | "fim_bimestre" | "reuniao" | "conselho" | "avaliacao" | "evento" | "outro";
+
+/** Datas do calendário escolar (importadas de um arquivo ou criadas à mão). */
+export const calendarEvents = pgTable(
+  "calendar_events",
+  {
+    id: id(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    /** Sem turma: vale para a escola toda. */
+    classId: uuid("class_id").references(() => classes.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    endDate: date("end_date"),
+    title: text("title").notNull(),
+    kind: text("kind").$type<CalendarKind>().notNull().default("evento"),
+    visibleToFamilies: boolean("visible_to_families").notNull().default(true),
+    source: text("source").$type<"import" | "manual">().notNull().default("manual"),
+    createdById: uuid("created_by_id").notNull().references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index("calendar_school_date_idx").on(t.schoolId, t.date), index("calendar_class_idx").on(t.classId)],
 );

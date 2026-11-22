@@ -127,7 +127,25 @@ export async function getTeam(ctx: SessionContext) {
     )
     .orderBy(desc(schema.invitations.createdAt));
 
+  const requests = await db
+    .select({
+      id: schema.accessRequests.id,
+      name: schema.accessRequests.name,
+      email: schema.accessRequests.email,
+      note: schema.accessRequests.note,
+      status: schema.accessRequests.status,
+      createdAt: schema.accessRequests.createdAt,
+      requestedById: schema.accessRequests.requestedById,
+      requestedBy: schema.users.name,
+    })
+    .from(schema.accessRequests)
+    .innerJoin(schema.users, eq(schema.users.id, schema.accessRequests.requestedById))
+    .where(eq(schema.accessRequests.schoolId, ctx.school.id))
+    .orderBy(desc(schema.accessRequests.createdAt))
+    .limit(50);
+
   return {
+    requests,
     active: all.filter((p) => p.active),
     deactivated: all.filter((p) => !p.active).sort((a, b) => (b.deactivatedAt ?? "").localeCompare(a.deactivatedAt ?? "")),
     pending,

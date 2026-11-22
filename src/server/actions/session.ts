@@ -5,9 +5,10 @@ import { and, eq, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { verifyPassword, hashPassword } from "@/lib/password";
-import { createSession, destroySession, getSession, homeFor, setActiveStudent, switchMembership, clientIp } from "../session";
+import { createSession, destroySession, getAuthUser, getSession, homeFor, setActiveStudent, switchMembership, clientIp } from "../session";
 import { familyStudentIds } from "../access";
 import { audit } from "../audit";
+import { provisionSchool } from "../school-provision";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string>; ok?: boolean } | undefined;
 
@@ -65,7 +66,8 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   attempts.delete(key);
   await audit({ user, school: { id: membership.schoolId } }, "login", "user", user.id);
 
-  if (!membership.onboardedAt && (membership.role === "teacher" || membership.role === "guardian")) redirect("/boas-vindas");
+  if (user.mustChangePassword) redirect("/definir-senha");
+  if (!membership.onboardedAt && membership.role !== "student") redirect("/boas-vindas");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
   redirect(safeNext ?? homeFor(membership.role));
 }
@@ -106,25 +108,34 @@ const signupSchema = z.object({
     .string()
     .min(10, "Use pelo menos 10 caracteres.")
     .refine((v) => /[A-Za-z]/.test(v) && /\d/.test(v), "Combine letras e números."),
+  role: z.enum(["direcao", "coordenacao"], { message: "Escolha sua função." }),
+  school: z.string().trim().min(3, "Digite o nome da escola."),
+  city: z.string().trim().min(2, "Digite a cidade."),
+  state: z.string().trim().length(2, "Use a sigla do estado (ex.: SP)."),
 });
 
 /** Cria a conta do professor; o vínculo com a escola é feito no onboarding. */
+/**
+ * Cadastro da escola, feito pela gestão (direção ou coordenação). As contas de
+ * professores são criadas depois, pela própria gestão — não há cadastro avulso.
+ */
 export async function signupAction(_: FormState, form: FormData): Promise<FormState> {
   const parsed = signupSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fieldErrors: Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], i.message])) };
+  const d = parsed.data;
+  const ip = await clientIp();
+  if (limited(`signup|${ip}`)) return { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
+  fail(`signup|${ip}`);
   const db = await getDb();
-  const exists = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, parsed.data.email));
+  const exists = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, d.email));
   if (exists.length) return { fieldErrors: { email: "Já existe uma conta com este e-mail. Entre com sua senha." } };
   const [user] = await db
     .insert(schema.users)
-    .values({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      passwordHash: await hashPassword(parsed.data.password),
-      hue: Math.floor(Math.random() * 360),
-    })
+    .values({ name: d.name, email: d.email, passwordHash: await hashPassword(d.password), hue: Math.floor(Math.random() * 360) })
     .returning();
-  await createSession(user.id, null);
+  const membershipId = await provisionSchool(user.id, { name: d.school, city: d.city, state: d.state }, d.role);
+  await createSession(user.id, membershipId);
+  await audit({ user, school: undefined }, "school.signup", "membership", membershipId, { role: d.role });
   redirect("/boas-vindas");
 }
 
@@ -141,4 +152,31 @@ export async function changePasswordAction(input: { current: string; next: strin
   await db.delete(schema.sessions).where(and(eq(schema.sessions.userId, s.user.id), ne(schema.sessions.id, s.sessionId)));
   await audit(s, "password.change", "user", s.user.id);
   return { ok: true };
+}
+
+const newPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(10, "Use pelo menos 10 caracteres.")
+      .refine((v) => /[A-Za-z]/.test(v) && /\d/.test(v), "Combine letras e números."),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { message: "As senhas não são iguais.", path: ["confirm"] });
+
+/** Primeiro acesso de uma conta criada pela gestão: troca a senha temporária por uma pessoal. */
+export async function setInitialPasswordAction(_: FormState, form: FormData): Promise<FormState> {
+  const auth = await getAuthUser();
+  if (!auth) redirect("/entrar");
+  const parsed = newPasswordSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { fieldErrors: Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], i.message])) };
+  if (await verifyPassword(parsed.data.password, auth.user.passwordHash)) return { fieldErrors: { password: "Escolha uma senha diferente da temporária." } };
+  const db = await getDb();
+  await db.update(schema.users).set({ passwordHash: await hashPassword(parsed.data.password), mustChangePassword: false }).where(eq(schema.users.id, auth.user.id));
+  // Encerra as outras sessões: quem viu a senha temporária não continua dentro.
+  await db.delete(schema.sessions).where(and(eq(schema.sessions.userId, auth.user.id), ne(schema.sessions.id, auth.sessionId)));
+  await audit({ user: auth.user }, "password.initial", "user", auth.user.id);
+  const s = await getSession();
+  if (!s) redirect("/entrar");
+  redirect(s.membership.onboardedAt ? homeFor(s.membership.role) : "/boas-vindas");
 }

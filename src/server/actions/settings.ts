@@ -83,7 +83,7 @@ export async function resetPasswordAction(membershipId: string): Promise<{ ok: t
   let password = "";
   while (!/\d/.test(password) || !/[A-Za-z]/.test(password)) password = Array.from({ length: 12 }, () => alphabet[randomInt(alphabet.length)]).join("");
   const { hashPassword } = await import("@/lib/password");
-  await db.update(schema.users).set({ passwordHash: await hashPassword(password) }).where(eq(schema.users.id, m.userId));
+  await db.update(schema.users).set({ passwordHash: await hashPassword(password), mustChangePassword: true }).where(eq(schema.users.id, m.userId));
   await db.delete(schema.sessions).where(eq(schema.sessions.userId, m.userId));
   await audit(ctx, "password.reset_by_admin", "user", m.userId);
   return { ok: true, password };

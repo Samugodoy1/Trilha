@@ -501,6 +501,13 @@
     padding: 0 !important;
     max-width: none !important;
   }
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  .print-sheet {
+    font-size: 10.5pt;
+  }
   /* Bilhetes de convite: só a folha de bilhetes vai para a impressora */
   html.printing-invites body > :not([data-print-area]) {
     display: none !important;

@@ -354,9 +354,9 @@ export function NewGradeItemButton({
             value={kind}
             onChange={setKind}
             options={[
-              { value: "numeric", label: "Nota" },
-              { value: "concept", label: "Conceito" },
-              { value: "descriptive", label: "Descritiva" },
+              { value: "numeric", label: "Nota de 0 a 10" },
+              ...(defaultKind === "concept" ? [{ value: "concept" as const, label: "Conceito" }] : []),
+              { value: "descriptive", label: "Parecer" },
             ]}
           />
           <div className="grid grid-cols-2 gap-3">
