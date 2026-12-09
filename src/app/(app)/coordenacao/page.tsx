@@ -33,7 +33,7 @@ export default async function CoordinationPage() {
           <Button size="sm" variant="gray" icon={Printer} href="/imprimir/sondagens">
             Imprimir
           </Button>
-          <AddPersonButton label="Adicionar" />
+          <AddPersonButton label="Adicionar" canGrantLeadership={ctx.membership.role === "admin"} />
         </span>
       }>
       <div className="grid grid-cols-3 gap-2.5">
