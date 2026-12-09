@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, Clock, Lock, MessageCircle, ShieldCheck, Images, HeartHandshake } from "lucide-react";
-import { requireSession } from "@/server/session";
+import { getSession, requireSession } from "@/server/session";
 import { pageGuard, isFamily, isTeacher, isUuid } from "@/server/access";
 import { getStudentProfile, trendSentence } from "@/server/queries/student";
 import { Page } from "@/components/ui/page";
@@ -20,7 +20,8 @@ import { ConnectFamilyTag, InviteGuardianRow } from "@/components/invites/invite
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   void params;
-  return { title: "Aluno" };
+  const ctx = await getSession();
+  return { title: ctx?.school.terminology.studentSingular ?? "Aluno" };
 }
 
 const TABS = [
@@ -43,7 +44,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   return (
     <Page
       title={student.name}
-      back={current ? { href: `/turmas/${current.classId}`, label: current.name } : { href: "/turmas", label: "Turmas" }}
+      back={current ? { href: `/turmas/${current.classId}`, label: current.name } : { href: "/turmas", label: ctx.school.terminology.classPlural }}
       hideLargeTitle
       width="default"
     >
