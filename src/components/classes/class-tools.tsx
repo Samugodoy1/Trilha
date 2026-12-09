@@ -19,7 +19,6 @@ import { navigateAfterAction } from "@/lib/navigate";
 import type { SchoolTerminology } from "@/lib/vocabulary";
 
 type Student = { id: string; name: string; hue: number; number: number | null; lastEntry: string | null; writing: string | null; reading: string | null; entryCount: number };
-const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1);
 
 export function StudentList({ students, classId, termStart, initialFilter, canRecord, terminology }: { students: Student[]; classId: string; termStart?: string; initialFilter?: string; canRecord: boolean; terminology: SchoolTerminology }) {
   const [q, setQ] = useState("");
