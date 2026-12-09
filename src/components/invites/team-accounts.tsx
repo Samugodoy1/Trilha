@@ -11,6 +11,7 @@ import { createMemberAccountAction, declineRequestAction, requestAccessAction } 
 import { TeamInviteSheet } from "./invite-ui";
 
 type Created = { name: string; email: string; tempPassword: string | null; existingAccount: boolean; school: string };
+type TeamRole = "teacher" | "coordinator" | "admin";
 
 /**
  * A gestão cria a conta individual de alguém da equipe. A senha temporária aparece uma
@@ -21,13 +22,15 @@ export function AddPersonSheet({
   onClose,
   prefill,
   onCreated,
+  canGrantLeadership,
 }: {
   open: boolean;
   onClose: () => void;
   prefill?: { name: string; email: string; requestId: string };
-  onCreated?: (p: { name: string; role: "teacher" | "coordinator" }) => void;
+  onCreated?: (p: { name: string; role: TeamRole }) => void;
+  canGrantLeadership: boolean;
 }) {
-  const [role, setRole] = useState<"teacher" | "coordinator">("teacher");
+  const [role, setRole] = useState<TeamRole>("teacher");
   const [name, setName] = useState(prefill?.name ?? "");
   const [email, setEmail] = useState(prefill?.email ?? "");
   const [created, setCreated] = useState<Created | null>(null);
@@ -64,7 +67,7 @@ export function AddPersonSheet({
               onChange={setRole}
               options={[
                 { value: "teacher", label: "Professor(a)" },
-                { value: "coordinator", label: "Coordenação" },
+                ...(canGrantLeadership ? [{ value: "coordinator", label: "Coordenação" }, { value: "admin", label: "Direção" }] : []),
               ]}
             />
             <TextField label="Nome completo" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
@@ -90,7 +93,7 @@ export function AddPersonSheet({
             >
               Criar conta
             </Button>
-            {!prefill && (
+            {!prefill && role !== "admin" && (
               <button type="button" onClick={() => setInviteOpen(true)} className="flex h-11 w-full items-center justify-center gap-1.5 text-subhead font-medium text-accent">
                 <KeyRound aria-hidden className="size-4" strokeWidth={2.2} />
                 Prefiro mandar um código de convite
@@ -143,12 +146,12 @@ export function AddPersonSheet({
           </div>
         )}
       </Sheet>
-      <TeamInviteSheet open={inviteOpen} onClose={() => setInviteOpen(false)} defaultRole={role} />
+      <TeamInviteSheet open={inviteOpen} onClose={() => setInviteOpen(false)} defaultRole={role === "coordinator" ? "coordinator" : "teacher"} allowCoordinator={canGrantLeadership} />
     </>
   );
 }
 
-export function AddPersonButton({ label = "Adicionar", variant = "tinted", prefill }: { label?: string; variant?: "tinted" | "row" | "inline"; prefill?: { name: string; email: string; requestId: string } }) {
+export function AddPersonButton({ label = "Adicionar", variant = "tinted", prefill, canGrantLeadership = false }: { label?: string; variant?: "tinted" | "row" | "inline"; prefill?: { name: string; email: string; requestId: string }; canGrantLeadership?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -168,7 +171,7 @@ export function AddPersonButton({ label = "Adicionar", variant = "tinted", prefi
           {label}
         </Button>
       )}
-      <AddPersonSheet open={open} onClose={() => setOpen(false)} prefill={prefill} />
+      <AddPersonSheet open={open} onClose={() => setOpen(false)} prefill={prefill} canGrantLeadership={canGrantLeadership} />
     </>
   );
 }
