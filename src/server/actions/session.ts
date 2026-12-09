@@ -59,8 +59,8 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
         : "Sua conta ainda não está vinculada a nenhuma escola.",
     };
   }
-  // Prioriza o papel pedagógico quando houver mais de um
-  const order = ["teacher", "coordinator", "admin", "guardian", "student"];
+  // Prioriza o maior nível de gestão quando a conta tem mais de um vínculo.
+  const order = ["admin", "coordinator", "teacher", "guardian", "student"];
   const membership = [...mems].sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role))[0];
   await createSession(user.id, membership.id);
   attempts.delete(key);
