@@ -22,7 +22,7 @@ export default async function ClassesPage() {
   return (
     <Page
       title="Turmas"
-      subtitle={current.length ? `${current.length} ${current.length === 1 ? "turma" : "turmas"} em ${current[0].year}` : undefined}
+      subtitle={current.length ? `${current.length} ${current.length === 1 ? ctx.school.terminology.classSingular : ctx.school.terminology.classPlural} em ${current[0].year}` : undefined}
       actions={<span className="flex items-center gap-2"><SearchButton className="md:hidden" /><Button size="sm" variant="tinted" icon={Plus} href="/turmas/nova">Nova turma</Button></span>}
       width="wide"
     >
@@ -31,7 +31,7 @@ export default async function ClassesPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {current.map((c) => (
-            <ClassCard key={c.id} c={c} />
+            <ClassCard key={c.id} c={c} terminology={ctx.school.terminology} />
           ))}
         </div>
       )}
@@ -40,7 +40,7 @@ export default async function ClassesPage() {
           <SectionTitle>Anos anteriores · {year}</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((c) => (
-              <ClassCard key={c.id} c={c} muted />
+              <ClassCard key={c.id} c={c} muted terminology={ctx.school.terminology} />
             ))}
           </div>
         </section>
@@ -49,7 +49,7 @@ export default async function ClassesPage() {
   );
 }
 
-function ClassCard({ c, muted }: { c: Awaited<ReturnType<typeof getClasses>>[number]; muted?: boolean }) {
+function ClassCard({ c, muted, terminology }: { c: Awaited<ReturnType<typeof getClasses>>[number]; muted?: boolean; terminology: typeof import("@/lib/vocabulary").defaultSchoolTerminology }) {
   return (
     <Link href={`/turmas/${c.id}`} className={`press group block rounded-xl bg-surface p-5 shadow-e1 outline-none hover:shadow-e2 ${muted ? "opacity-80" : ""}`}>
       <div className="flex items-start justify-between">
@@ -63,7 +63,7 @@ function ClassCard({ c, muted }: { c: Awaited<ReturnType<typeof getClasses>>[num
       </p>
       <div className="mt-4 flex items-center gap-4 text-footnote text-label-2">
         <span>
-          <span className="font-semibold text-label tabular">{c.studentCount}</span> alunos
+          <span className="font-semibold text-label tabular">{c.studentCount}</span> {terminology.studentPlural}
         </span>
         <span>{c.subjectLabel}</span>
       </div>
