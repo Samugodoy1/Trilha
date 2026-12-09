@@ -7,7 +7,7 @@ const LEVELS = (labels: [string, string, string][]) =>
 /**
  * Cria a escola com calendário, disciplinas e modelos de sondagem iniciais, e o vínculo
  * de quem a cadastrou, que passa a ser a direção/admin inicial da escola.
- * Não é uma ação de servidor: só o cadastro autorizado da escola a chama.
+ * Não é uma ação de servidor: só o cadastro inicial da escola a chama.
  */
 export async function provisionSchool(userId: string, d: { name: string; city: string; state: string }) {
   const db = await getDb();
