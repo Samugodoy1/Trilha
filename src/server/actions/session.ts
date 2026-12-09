@@ -136,7 +136,7 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
     .insert(schema.users)
     .values({ name: d.name, email: d.email, passwordHash: await hashPassword(d.password), hue: Math.floor(Math.random() * 360) })
     .returning();
-  const membershipId = await provisionSchool(user.id, { name: d.school, city: d.city, state: d.state }, d.role);
+  const membershipId = await provisionSchool(user.id, { name: d.school, city: d.city, state: d.state });
   await createSession(user.id, membershipId);
   await audit({ user, school: undefined }, "school.signup", "membership", membershipId, { role: d.role });
   redirect("/boas-vindas");
