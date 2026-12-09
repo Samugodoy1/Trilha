@@ -1,4 +1,5 @@
 import { relations, sql } from "drizzle-orm";
+import type { SchoolTerminology } from "@/lib/vocabulary";
 import {
   customType,
   boolean,
@@ -123,6 +124,7 @@ export const schools = pgTable("schools", {
   passingScore: numeric("passing_score", { precision: 5, scale: 2 }),
   retentionYears: integer("retention_years").notNull().default(5),
   aiEnabled: boolean("ai_enabled").notNull().default(false),
+  terminology: jsonb("terminology").$type<SchoolTerminology>().notNull().default(sql`'{"studentSingular":"aluno","studentPlural":"alunos","classSingular":"turma","classPlural":"turmas","gradeSingular":"ano","gradePlural":"anos"}'::jsonb`),
   imagePolicy: text("image_policy"),
   createdAt: createdAt(),
 });
