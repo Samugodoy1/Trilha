@@ -20,6 +20,12 @@ export const defaultSchoolTerminology: SchoolTerminology = {
   gradeSingular: "ano",
   gradePlural: "anos",
 };
+
+export function schoolGradeLabel(grade: number, singular: string) {
+  const feminine = ["série", "classe", "etapa", "fase"].includes(singular.trim().toLocaleLowerCase("pt-BR"));
+  return `${grade}${feminine ? "ª" : "º"} ${singular}`;
+}
+
 export type Visibility = "private" | "coordination" | "family";
 
 export const roleLabel: Record<Role, string> = {
