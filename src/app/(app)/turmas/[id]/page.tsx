@@ -18,6 +18,8 @@ import { formatDay } from "@/lib/format";
 import { shiftLabels, stageLabels } from "@/lib/vocabulary";
 import { categoryColor } from "@/components/ui/misc";
 
+const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1);
+
 export const metadata: Metadata = { title: "Turma" };
 
 export default async function ClassPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aba?: string; filtro?: string }> }) {
@@ -41,7 +43,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
   return (
     <Page
       title={d.cls.name}
-      back={{ href: "/turmas", label: "Turmas" }}
+      back={{ href: "/turmas", label: capitalize(ctx.school.terminology.classPlural) }}
       subtitle={
         <span>
           {stageLabels[d.cls.stage]} · {shiftLabels[d.cls.shift]}
@@ -76,7 +78,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
         <StudentTabs
           value={tab}
           options={[
-            { value: "alunos", label: `Alunos · ${d.students.length}` },
+            { value: "alunos", label: `${capitalize(ctx.school.terminology.studentPlural)} · ${d.students.length}` },
             { value: "familias", label: "Famílias" },
             { value: "sondagens", label: "Sondagens" },
             { value: "avaliacoes", label: "Avaliações" },
@@ -88,14 +90,14 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
         (d.students.length ? (
           <StudentList students={d.students} classId={d.cls.id} termStart={term?.startsOn} initialFilter={sp.filtro} canRecord={teacherCanEdit} />
         ) : (
-          <EmptyState icon={Plus} title="Turma sem alunos" message="Adicione os alunos um a um ou cole a lista diretamente da planilha da secretaria." action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} /> : undefined} />
+          <EmptyState icon={Plus} title={`${capitalize(ctx.school.terminology.classSingular)} sem ${ctx.school.terminology.studentPlural}`} message={`Adicione ${ctx.school.terminology.studentPlural} um a um ou cole a lista diretamente da planilha da secretaria.`} action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} /> : undefined} />
         ))}
 
       {tab === "familias" &&
         (families.length ? (
           <ClassFamilies classId={d.cls.id} className={d.cls.name} rows={families} canInvite={!archived} />
         ) : (
-          <EmptyState icon={Plus} title="Turma sem alunos" message="Adicione os alunos primeiro. Depois, cada família recebe um convite com código próprio." action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} /> : undefined} />
+          <EmptyState icon={Plus} title={`${capitalize(ctx.school.terminology.classSingular)} sem ${ctx.school.terminology.studentPlural}`} message={`Adicione ${ctx.school.terminology.studentPlural} primeiro. Depois, cada família recebe um convite com código próprio.`} action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} /> : undefined} />
         ))}
 
       {tab === "sondagens" && (
