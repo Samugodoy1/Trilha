@@ -47,6 +47,7 @@ export async function familyStudents(ctx: SessionContext) {
 }
 
 export async function buildShell(ctx: SessionContext): Promise<Omit<ShellProps, "children">> {
+  const classLabel = ctx.school.terminology.classPlural.charAt(0).toLocaleUpperCase("pt-BR") + ctx.school.terminology.classPlural.slice(1);
   const db = await getDb();
   const mems = await db
     .select({ id: schema.memberships.id, role: schema.memberships.role, school: schema.schools.shortName })
@@ -86,7 +87,7 @@ export async function buildShell(ctx: SessionContext): Promise<Omit<ShellProps, 
   if (isStaff(ctx)) {
     const nav: NavItem[] = [
       { href: "/coordenacao", label: "Visão geral", icon: "overview" },
-      { href: "/turmas", label: "Turmas", icon: "classes" },
+      { href: "/turmas", label: classLabel, icon: "classes" },
       { href: "/sondagens", label: "Sondagens", icon: "assessments" },
       { href: "/coordenacao/orientacoes", label: "Orientações", icon: "journal" },
       { href: "/coordenacao/conselho", label: "Conselho de classe", icon: "reports" },
@@ -99,7 +100,7 @@ export async function buildShell(ctx: SessionContext): Promise<Omit<ShellProps, 
   const classes = await getClasses(ctx);
   const nav: NavItem[] = [
     { href: "/hoje", label: "Hoje", icon: "today" },
-    { href: "/turmas", label: "Turmas", icon: "classes", match: ["/alunos", "/avaliacoes"] },
+    { href: "/turmas", label: classLabel, icon: "classes", match: ["/alunos", "/avaliacoes"] },
     { href: "/diario", label: "Diário", icon: "journal" },
     { href: "/mensagens", label: "Mensagens", icon: "messages", badge: unread },
     { href: "/semana", label: "Semana", icon: "week" },
