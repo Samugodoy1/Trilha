@@ -70,7 +70,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
       {teacherCanEdit && (
         <div className="mb-5 flex gap-2 sm:hidden">
           <AttendanceButton classId={d.cls.id} students={d.students} today={d.todayAttendance} />
-          <AddStudentsButton classId={d.cls.id} />
+          <AddStudentsButton classId={d.cls.id} terminology={ctx.school.terminology} />
         </div>
       )}
 
@@ -90,14 +90,14 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
         (d.students.length ? (
           <StudentList students={d.students} classId={d.cls.id} termStart={term?.startsOn} initialFilter={sp.filtro} canRecord={teacherCanEdit} terminology={ctx.school.terminology} />
         ) : (
-          <EmptyState icon={Plus} title={`${capitalize(ctx.school.terminology.classSingular)} sem ${ctx.school.terminology.studentPlural}`} message={`Adicione ${ctx.school.terminology.studentPlural} um a um ou cole a lista diretamente da planilha da secretaria.`} action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} /> : undefined} />
+          <EmptyState icon={Plus} title={`${capitalize(ctx.school.terminology.classSingular)} sem ${ctx.school.terminology.studentPlural}`} message={`Adicione ${ctx.school.terminology.studentPlural} um a um ou cole a lista diretamente da planilha da secretaria.`} action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} terminology={ctx.school.terminology} /> : undefined} />
         ))}
 
       {tab === "familias" &&
         (families.length ? (
           <ClassFamilies classId={d.cls.id} className={d.cls.name} rows={families} canInvite={!archived} />
         ) : (
-          <EmptyState icon={Plus} title={`${capitalize(ctx.school.terminology.classSingular)} sem ${ctx.school.terminology.studentPlural}`} message={`Adicione ${ctx.school.terminology.studentPlural} primeiro. Depois, cada família recebe um convite com código próprio.`} action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} /> : undefined} />
+          <EmptyState icon={Plus} title={`${capitalize(ctx.school.terminology.classSingular)} sem ${ctx.school.terminology.studentPlural}`} message={`Adicione ${ctx.school.terminology.studentPlural} primeiro. Depois, cada família recebe um convite com código próprio.`} action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} terminology={ctx.school.terminology} /> : undefined} />
         ))}
 
       {tab === "sondagens" && (
