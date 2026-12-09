@@ -48,12 +48,12 @@ export function StudentList({ students, classId, termStart, initialFilter, canRe
         />
       </div>
       <div className="-mx-5 md:mx-0" role="list">
-        {list.length === 0 && <p className="px-4 py-10 text-center text-callout text-label-2">Nenhum ${terminology.studentSingular} encontrado.</p>}
+        {list.length === 0 && <p className="px-4 py-10 text-center text-callout text-label-2">Não encontramos {terminology.studentSingular}.</p>}
         {list.map((s) => (
           <StudentRow key={s.id} s={s} classId={classId} canRecord={canRecord} />
         ))}
       </div>
-      <p className="px-1 text-footnote text-label-2">Dica: toque e segure (ou clique com o botão direito) em um ${terminology.studentSingular} para ações rápidas.</p>
+      <p className="px-1 text-footnote text-label-2">Dica: toque e segure o nome (ou clique com o botão direito) para ações rápidas.</p>
     </div>
   );
 }
@@ -108,7 +108,7 @@ export function AddStudentsButton({ classId, terminology }: { classId: string; t
     start(async () => {
       const res = await addStudentsAction(classId, rows);
       if (!res.ok) return toast({ title: res.error, tone: "error" });
-      toast({ title: res.added === 1 ? `${capitalize(terminology.studentSingular)} adicionado` : `${res.added} ${terminology.studentPlural} adicionados` });
+      toast({ title: res.added === 1 ? `Cadastro de ${terminology.studentSingular} concluído` : `${res.added} ${terminology.studentPlural} na turma` });
       setText("");
       setName("");
       setBirth("");
@@ -120,7 +120,7 @@ export function AddStudentsButton({ classId, terminology }: { classId: string; t
   return (
     <>
       <Button variant="tinted" size="sm" icon={UserPlus} onClick={() => setOpen(true)}>
-        Adicionar ${terminology.studentPlural}
+        Adicionar {terminology.studentPlural}
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title={`Adicionar ${terminology.studentPlural}`}>
         <div className="space-y-4">
@@ -130,7 +130,7 @@ export function AddStudentsButton({ classId, terminology }: { classId: string; t
             onChange={setMode}
             options={[
               { value: "lista", label: "Colar ou importar" },
-              { value: "um", label: `Um ${terminology.studentSingular}` },
+              { value: "um", label: "Individual" },
             ]}
           />
           {mode === "um" ? (
