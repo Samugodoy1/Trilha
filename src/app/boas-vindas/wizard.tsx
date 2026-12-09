@@ -553,7 +553,7 @@ export function SchoolWelcome({ firstName, schoolName }: { firstName: string; sc
   return (
     <>
       <OnboardingFlow steps={steps} index={index} onBack={() => setCur(steps[Math.max(0, index - 1)].key)} />
-      <AddPersonSheet open={addOpen} onClose={() => setAddOpen(false)} onCreated={(p) => setPeople((l) => [...l, p])} canGrantLeadership={false} />
+      <AddPersonSheet open={addOpen} onClose={() => setAddOpen(false)} onCreated={(p) => { if (p.role !== "admin") setPeople((l) => [...l, p]); }} canGrantLeadership={false} />
     </>
   );
 }
