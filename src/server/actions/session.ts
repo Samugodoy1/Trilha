@@ -123,6 +123,9 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
   const parsed = signupSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fieldErrors: Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], i.message])) };
   const d = parsed.data;
+  if (d.role !== "direcao") {
+    return { error: "O acesso da coordenação é liberado pela direção da escola. Entre com um código de convite ou peça à gestão para criar sua conta." };
+  }
   const ip = await clientIp();
   if (limited(`signup|${ip}`)) return { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
   fail(`signup|${ip}`);
