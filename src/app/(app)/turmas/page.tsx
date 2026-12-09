@@ -30,7 +30,7 @@ export default async function ClassesPage() {
       width="wide"
     >
       {current.length === 0 ? (
-        <EmptyState icon={Users} title={`Nenhuma ${ctx.school.terminology.classSingular} ainda`} message="Crie sua primeira turma ou aguarde a escola atribuí-las a você." action={<Button href="/turmas/nova">Criar {ctx.school.terminology.classSingular}</Button>} />
+        <EmptyState icon={Users} title={`Nenhuma ${ctx.school.terminology.classSingular} ainda`} message={`Ainda não há ${ctx.school.terminology.classPlural}. Crie a primeira para começar.`} action={<Button href="/turmas/nova">Criar {ctx.school.terminology.classSingular}</Button>} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {current.map((c) => (
@@ -56,7 +56,7 @@ function ClassCard({ c, muted, terminology }: { c: Awaited<ReturnType<typeof get
   return (
     <Link href={`/turmas/${c.id}`} className={`press group block rounded-xl bg-surface p-5 shadow-e1 outline-none hover:shadow-e2 ${muted ? "opacity-80" : ""}`}>
       <div className="flex items-start justify-between">
-        <span className="flex size-12 items-center justify-center rounded-[14px] bg-accent-soft font-rounded text-title-3 font-bold text-accent">{schoolGradeLabel(c.grade, terminology.gradeSingular)}</span>
+        <span className="flex size-12 items-center justify-center rounded-[14px] bg-accent-soft font-rounded text-title-3 font-bold text-accent">{c.grade}º</span>
         <span className="text-footnote text-label-2">{c.year}</span>
       </div>
       <h3 className="mt-4 font-sans text-title-3">{c.name}</h3>
