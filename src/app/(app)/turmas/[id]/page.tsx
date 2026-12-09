@@ -55,7 +55,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
         teacherCanEdit ? (
           <div className="hidden items-center gap-2 sm:flex">
             <AttendanceButton classId={d.cls.id} students={d.students} today={d.todayAttendance} />
-            <AddStudentsButton classId={d.cls.id} />
+            <AddStudentsButton classId={d.cls.id} terminology={ctx.school.terminology} />
           </div>
         ) : undefined
       }
@@ -88,7 +88,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
 
       {tab === "alunos" &&
         (d.students.length ? (
-          <StudentList students={d.students} classId={d.cls.id} termStart={term?.startsOn} initialFilter={sp.filtro} canRecord={teacherCanEdit} />
+          <StudentList students={d.students} classId={d.cls.id} termStart={term?.startsOn} initialFilter={sp.filtro} canRecord={teacherCanEdit} terminology={ctx.school.terminology} />
         ) : (
           <EmptyState icon={Plus} title={`${capitalize(ctx.school.terminology.classSingular)} sem ${ctx.school.terminology.studentPlural}`} message={`Adicione ${ctx.school.terminology.studentPlural} um a um ou cole a lista diretamente da planilha da secretaria.`} action={teacherCanEdit ? <AddStudentsButton classId={d.cls.id} /> : undefined} />
         ))}
