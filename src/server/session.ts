@@ -5,7 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import type { Role } from "@/lib/vocabulary";
+import { defaultSchoolTerminology, type Role, type SchoolTerminology } from "@/lib/vocabulary";
 
 const COOKIE = "trilha_session";
 const TTL_DAYS = 30;
@@ -21,6 +21,7 @@ export type SessionContext = {
     evaluationModel: "numeric" | "concept" | "descriptive";
     conceptScale: schema.ConceptLevel[];
     aiEnabled: boolean;
+    terminology: SchoolTerminology;
   };
   activeStudentId: string | null;
 };
@@ -97,6 +98,7 @@ export const getSession = cache(async (): Promise<SessionContext | null> => {
       evaluationModel: row.school.evaluationModel,
       conceptScale: row.school.conceptScale,
       aiEnabled: row.school.aiEnabled,
+      terminology: { ...defaultSchoolTerminology, ...(row.school.terminology ?? {}) },
     },
     activeStudentId: row.session.activeStudentId,
   };
