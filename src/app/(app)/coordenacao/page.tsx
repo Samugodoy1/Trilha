@@ -23,7 +23,7 @@ export default async function CoordinationPage() {
   const d = await getCoordinationOverview(ctx);
   const pct = d.stats.students ? Math.round((d.stats.connected / d.stats.students) * 100) : 0;
   const tiles = [
-    { icon: Users, label: "Alunos", value: d.stats.students, tint: "var(--accent)" },
+    { icon: Users, label: ctx.school.terminology.studentPlural.charAt(0).toLocaleUpperCase("pt-BR") + ctx.school.terminology.studentPlural.slice(1), value: d.stats.students, tint: "var(--accent)" },
     { icon: ClipboardList, label: "Sondagens", value: d.stats.rounds, tint: "var(--writing)" },
     { icon: HeartHandshake, label: "Famílias", value: `${pct}%`, tint: "var(--family)" },
   ];
