@@ -9,7 +9,7 @@ import { getTeam } from "@/server/team";
 import { Page } from "@/components/ui/page";
 import { Avatar } from "@/components/ui/avatar";
 import { ListRow, ListSection } from "@/components/ui/list";
-import { ThemePicker, OfficeHoursForm, SchoolForm, RevokeButton, LogoutRow, PasswordForm, ResetPasswordButton } from "./settings-ui";
+import { ThemePicker, OfficeHoursForm, SchoolForm, SchoolTerminologyForm, RevokeButton, LogoutRow, PasswordForm, ResetPasswordButton } from "./settings-ui";
 import { roleLabel } from "@/lib/vocabulary";
 import { formatMessageStamp } from "@/lib/format";
 
@@ -76,6 +76,18 @@ export default async function SettingsPage() {
             <ListRow icon={Eye} iconTint="var(--family)" title="Família" subtitle="Responsáveis verificados veem apenas o próprio filho" multiline />
             <ListRow icon={Sparkles} iconTint="var(--notes)" title="Assistente" subtitle={school.aiEnabled ? "Rascunhos com Claude, nomes ocultados antes do envio, sempre revisados por você" : "Rascunhos compostos localmente — nada sai da escola"} multiline />
           </ListSection>
+
+          {(ctx.membership.role === "coordinator" || ctx.membership.role === "admin") && (
+            <ListSection
+              variant="inset"
+              header={<span className="text-footnote font-normal text-label-2 uppercase">Linguagem da escola</span>}
+              footer="Ex.: aluno/estudante, turma/classe, ano/série. A configuração não altera outras escolas."
+            >
+              <div className="p-4">
+                <SchoolTerminologyForm initial={ctx.school.terminology} />
+              </div>
+            </ListSection>
+          )}
 
           {!family && (
             <ListSection variant="inset" header={<span className="text-footnote font-normal text-label-2 uppercase">Escola</span>}>
