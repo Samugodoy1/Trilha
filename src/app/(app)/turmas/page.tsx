@@ -8,6 +8,7 @@ import { SearchButton } from "@/components/shell/search-button";
 import { Button } from "@/components/ui/button";
 import { EmptyState, SectionTitle } from "@/components/ui/misc";
 import { shiftLabels, stageLabels } from "@/lib/vocabulary";
+import type { SchoolTerminology } from "@/lib/vocabulary";
 
 export const metadata: Metadata = { title: "Turmas" };
 
@@ -49,7 +50,7 @@ export default async function ClassesPage() {
   );
 }
 
-function ClassCard({ c, muted, terminology }: { c: Awaited<ReturnType<typeof getClasses>>[number]; muted?: boolean; terminology: typeof import("@/lib/vocabulary").defaultSchoolTerminology }) {
+function ClassCard({ c, muted, terminology }: { c: Awaited<ReturnType<typeof getClasses>>[number]; muted?: boolean; terminology: SchoolTerminology }) {
   return (
     <Link href={`/turmas/${c.id}`} className={`press group block rounded-xl bg-surface p-5 shadow-e1 outline-none hover:shadow-e2 ${muted ? "opacity-80" : ""}`}>
       <div className="flex items-start justify-between">
