@@ -7,8 +7,10 @@ import { Page } from "@/components/ui/page";
 import { SearchButton } from "@/components/shell/search-button";
 import { Button } from "@/components/ui/button";
 import { EmptyState, SectionTitle } from "@/components/ui/misc";
-import { shiftLabels, stageLabels } from "@/lib/vocabulary";
+import { shiftLabels, stageLabels, schoolGradeLabel } from "@/lib/vocabulary";
 import type { SchoolTerminology } from "@/lib/vocabulary";
+
+const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1);
 
 export const metadata: Metadata = { title: "Turmas" };
 
@@ -22,13 +24,13 @@ export default async function ClassesPage() {
 
   return (
     <Page
-      title="Turmas"
+      title={capitalize(ctx.school.terminology.classPlural)}
       subtitle={current.length ? `${current.length} ${current.length === 1 ? ctx.school.terminology.classSingular : ctx.school.terminology.classPlural} em ${current[0].year}` : undefined}
-      actions={<span className="flex items-center gap-2"><SearchButton className="md:hidden" /><Button size="sm" variant="tinted" icon={Plus} href="/turmas/nova">Nova turma</Button></span>}
+      actions={<span className="flex items-center gap-2"><SearchButton className="md:hidden" /><Button size="sm" variant="tinted" icon={Plus} href="/turmas/nova">Nova {ctx.school.terminology.classSingular}</Button></span>}
       width="wide"
     >
       {current.length === 0 ? (
-        <EmptyState icon={Users} title="Nenhuma turma ainda" message="Crie sua primeira turma ou aguarde a escola atribuí-las a você." action={<Button href="/turmas/nova">Criar turma</Button>} />
+        <EmptyState icon={Users} title={`Nenhuma ${ctx.school.terminology.classSingular} ainda`} message="Crie sua primeira turma ou aguarde a escola atribuí-las a você." action={<Button href="/turmas/nova">Criar {ctx.school.terminology.classSingular}</Button>} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {current.map((c) => (
@@ -38,7 +40,7 @@ export default async function ClassesPage() {
       )}
       {[...byYear.entries()].map(([year, list]) => (
         <section key={year} className="mt-12">
-          <SectionTitle>Anos anteriores · {year}</SectionTitle>
+          <SectionTitle>{capitalize(ctx.school.terminology.gradePlural)} anteriores · {year}</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((c) => (
               <ClassCard key={c.id} c={c} muted terminology={ctx.school.terminology} />
@@ -54,7 +56,7 @@ function ClassCard({ c, muted, terminology }: { c: Awaited<ReturnType<typeof get
   return (
     <Link href={`/turmas/${c.id}`} className={`press group block rounded-xl bg-surface p-5 shadow-e1 outline-none hover:shadow-e2 ${muted ? "opacity-80" : ""}`}>
       <div className="flex items-start justify-between">
-        <span className="flex size-12 items-center justify-center rounded-[14px] bg-accent-soft font-rounded text-title-3 font-bold text-accent">{c.grade}º</span>
+        <span className="flex size-12 items-center justify-center rounded-[14px] bg-accent-soft font-rounded text-title-3 font-bold text-accent">{schoolGradeLabel(c.grade, terminology.gradeSingular)}</span>
         <span className="text-footnote text-label-2">{c.year}</span>
       </div>
       <h3 className="mt-4 font-sans text-title-3">{c.name}</h3>
