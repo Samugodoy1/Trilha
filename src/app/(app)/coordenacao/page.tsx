@@ -23,7 +23,7 @@ export default async function CoordinationPage() {
   const d = await getCoordinationOverview(ctx);
   const pct = d.stats.students ? Math.round((d.stats.connected / d.stats.students) * 100) : 0;
   const tiles = [
-    { icon: Users, label: "Alunos", value: d.stats.students, tint: "var(--accent)" },
+    { icon: Users, label: ctx.school.terminology.studentPlural.charAt(0).toLocaleUpperCase("pt-BR") + ctx.school.terminology.studentPlural.slice(1), value: d.stats.students, tint: "var(--accent)" },
     { icon: ClipboardList, label: "Sondagens", value: d.stats.rounds, tint: "var(--writing)" },
     { icon: HeartHandshake, label: "Famílias", value: `${pct}%`, tint: "var(--family)" },
   ];
@@ -33,7 +33,7 @@ export default async function CoordinationPage() {
           <Button size="sm" variant="gray" icon={Printer} href="/imprimir/sondagens">
             Imprimir
           </Button>
-          <AddPersonButton label="Adicionar" />
+          <AddPersonButton label="Adicionar" canGrantLeadership={ctx.membership.role === "admin"} />
         </span>
       }>
       <div className="grid grid-cols-3 gap-2.5">

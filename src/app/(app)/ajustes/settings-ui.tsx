@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl, Select, TextField, Toggle } from "@/components/ui/fields";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
-import { resetPasswordAction, revokeMembershipAction, saveOfficeHoursAction, setThemeAction, updateSchoolAction } from "@/server/actions/settings";
+import type { SchoolTerminology } from "@/lib/vocabulary";
+import { resetPasswordAction, revokeMembershipAction, saveOfficeHoursAction, setThemeAction, updateSchoolAction, updateSchoolTerminologyAction } from "@/server/actions/settings";
 import { changePasswordAction, logoutAction } from "@/server/actions/session";
 
 export function ThemePicker({ value }: { value: "system" | "light" | "dark" }) {
@@ -110,6 +111,39 @@ export function SchoolForm({ initial }: { initial: { aiEnabled: boolean; retenti
           </option>
         ))}
       </Select>
+    </div>
+  );
+}
+
+export function SchoolTerminologyForm({ initial }: { initial: SchoolTerminology }) {
+  const [s, setS] = useState(initial);
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  return (
+    <div className={cn("space-y-4", pending && "opacity-70")}>
+      <p className="text-footnote text-label-2">
+        Escolha os termos usados pela sua escola. As alterações valem apenas para esta instituição.
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="Aluno · singular" value={s.studentSingular} onChange={(e) => setS({ ...s, studentSingular: e.target.value })} />
+        <TextField label="Aluno · plural" value={s.studentPlural} onChange={(e) => setS({ ...s, studentPlural: e.target.value })} />
+        <TextField label="Turma · singular" value={s.classSingular} onChange={(e) => setS({ ...s, classSingular: e.target.value })} />
+        <TextField label="Turma · plural" value={s.classPlural} onChange={(e) => setS({ ...s, classPlural: e.target.value })} />
+        <TextField label="Ano/série · singular" value={s.gradeSingular} onChange={(e) => setS({ ...s, gradeSingular: e.target.value })} />
+        <TextField label="Ano/série · plural" value={s.gradePlural} onChange={(e) => setS({ ...s, gradePlural: e.target.value })} />
+      </div>
+      <Button
+        variant="tinted"
+        loading={pending}
+        onClick={() => start(async () => {
+          const res = await updateSchoolTerminologyAction(s);
+          toast(res.ok
+            ? { title: "Nomenclaturas salvas" }
+            : { title: res.error ?? "Não foi possível salvar", tone: "error" });
+        })}
+      >
+        Salvar nomenclaturas
+      </Button>
     </div>
   );
 }

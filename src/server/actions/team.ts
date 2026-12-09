@@ -19,6 +19,9 @@ export async function createStaffInviteAction(input: { role: "teacher" | "coordi
   const ctx = await requireSession();
   const parsed = z.object({ role: z.enum(["teacher", "coordinator"]), recipientName: z.string().trim().max(80).optional() }).safeParse(input);
   if (!parsed.success) return { ok: false as const, error: "Escolha a função." };
+  if (parsed.data.role === "coordinator" && !(await managerRoles(ctx)).includes("admin")) {
+    return { ok: false as const, error: "Somente a direção pode autorizar novos acessos da coordenação." };
+  }
   // Contas da equipe são responsabilidade da escola: só gestão e coordenação geram convites.
   if (!(await canManageTeam(ctx))) return { ok: false as const, error: "Só a gestão ou a coordenação podem convidar para a equipe. Indique o colega pela tela Equipe." };
   const code = generateInviteCode();
@@ -239,7 +242,7 @@ function temporaryPassword() {
 const memberSchema = z.object({
   name: z.string().trim().min(3, "Digite o nome completo."),
   email: z.string().trim().toLowerCase().email("Digite um e-mail válido."),
-  role: z.enum(["teacher", "coordinator"]),
+  role: z.enum(["teacher", "coordinator", "admin"]),
   requestId: z.string().uuid().optional(),
 });
 
@@ -253,6 +256,9 @@ export async function createMemberAccountAction(input: z.input<typeof memberSche
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0].message };
   if (!(await canManageTeam(ctx))) return { ok: false as const, error: "Só a gestão ou a coordenação podem criar contas." };
   const d = parsed.data;
+  if (d.role !== "teacher" && !(await managerRoles(ctx)).includes("admin")) {
+    return { ok: false as const, error: "A coordenação e a direção precisam ser autorizadas pela conta de gestão da escola." };
+  }
   const db = await getDb();
   const [existing] = await db.select().from(schema.users).where(eq(schema.users.email, d.email));
   let tempPassword: string | null = null;
@@ -277,8 +283,8 @@ export async function createMemberAccountAction(input: z.input<typeof memberSche
         userId,
         schoolId: ctx.school.id,
         role: d.role,
-        title: d.role === "teacher" ? "Professor(a)" : "Coordenação pedagógica",
-        onboardedAt: d.role === "coordinator" ? new Date() : null,
+        title: d.role === "teacher" ? "Professor(a)" : d.role === "coordinator" ? "Coordenação pedagógica" : "Direção",
+        onboardedAt: d.role === "teacher" ? null : new Date(),
       });
     if (d.requestId)
       await tx

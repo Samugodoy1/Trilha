@@ -62,6 +62,21 @@ export default function SignupPage() {
               </Link>
             </p>
           </div>
+        ) : role === "coordenacao" ? (
+          <div className="mt-6 space-y-5">
+            <div className="flex gap-3 rounded-xl bg-surface-2 p-4 dark:bg-surface">
+              <KeyRound aria-hidden className="mt-0.5 size-6 shrink-0 text-accent" strokeWidth={1.9} />
+              <p className="text-callout">
+                O acesso da coordenação é autorizado pela direção da escola. Peça à gestão um convite do Trilha ou uma conta criada por ela.
+              </p>
+            </div>
+            <Button href="/convite" size="lg" variant="filled" icon={KeyRound}>
+              Tenho um código de acesso
+            </Button>
+            <p className="text-center text-subhead">
+              <Link href="/entrar" className="text-accent">Já tenho conta</Link>
+            </p>
+          </div>
         ) : (
           <form action={action} className="mt-6 space-y-4" noValidate>
             <input type="hidden" name="role" value={role} />

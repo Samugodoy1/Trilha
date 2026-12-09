@@ -16,10 +16,11 @@ import { createGradeItemAction } from "@/server/actions/grades";
 import { formatRelativeDay, todayISO, formatFullDay } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { navigateAfterAction } from "@/lib/navigate";
+import type { SchoolTerminology } from "@/lib/vocabulary";
 
 type Student = { id: string; name: string; hue: number; number: number | null; lastEntry: string | null; writing: string | null; reading: string | null; entryCount: number };
 
-export function StudentList({ students, classId, termStart, initialFilter, canRecord }: { students: Student[]; classId: string; termStart?: string; initialFilter?: string; canRecord: boolean }) {
+export function StudentList({ students, classId, termStart, initialFilter, canRecord, terminology }: { students: Student[]; classId: string; termStart?: string; initialFilter?: string; canRecord: boolean; terminology: SchoolTerminology }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"todos" | "sem-registros">(initialFilter === "sem-registros" ? "sem-registros" : "todos");
   const list = useMemo(() => {
@@ -33,7 +34,7 @@ export function StudentList({ students, classId, termStart, initialFilter, canRe
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <SearchField value={q} onChange={setQ} placeholder={`Buscar entre ${students.length} alunos`} className="flex-1" />
+        <SearchField value={q} onChange={setQ} placeholder={`Buscar entre ${students.length} ${terminology.studentPlural}`} className="flex-1" />
         <SegmentedControl
           label="Filtro"
           size="sm"
@@ -46,12 +47,12 @@ export function StudentList({ students, classId, termStart, initialFilter, canRe
         />
       </div>
       <div className="-mx-5 md:mx-0" role="list">
-        {list.length === 0 && <p className="px-4 py-10 text-center text-callout text-label-2">Nenhum aluno encontrado.</p>}
+        {list.length === 0 && <p className="px-4 py-10 text-center text-callout text-label-2">Não encontramos {terminology.studentSingular}.</p>}
         {list.map((s) => (
           <StudentRow key={s.id} s={s} classId={classId} canRecord={canRecord} />
         ))}
       </div>
-      <p className="px-1 text-footnote text-label-2">Dica: toque e segure (ou clique com o botão direito) em um aluno para ações rápidas.</p>
+      <p className="px-1 text-footnote text-label-2">Dica: toque e segure o nome (ou clique com o botão direito) para ações rápidas.</p>
     </div>
   );
 }
@@ -89,7 +90,7 @@ function StudentRow({ s, classId, canRecord }: { s: Student; classId: string; ca
 }
 
 /** Adicionar alunos: um a um, colando da planilha ou importando CSV. */
-export function AddStudentsButton({ classId }: { classId: string }) {
+export function AddStudentsButton({ classId, terminology }: { classId: string; terminology: SchoolTerminology }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"um" | "lista">("lista");
   const [text, setText] = useState("");
@@ -106,7 +107,7 @@ export function AddStudentsButton({ classId }: { classId: string }) {
     start(async () => {
       const res = await addStudentsAction(classId, rows);
       if (!res.ok) return toast({ title: res.error, tone: "error" });
-      toast({ title: res.added === 1 ? "Aluno adicionado" : `${res.added} alunos adicionados` });
+      toast({ title: res.added === 1 ? `Cadastro de ${terminology.studentSingular} concluído` : `${res.added} ${terminology.studentPlural} na turma` });
       setText("");
       setName("");
       setBirth("");
@@ -118,9 +119,9 @@ export function AddStudentsButton({ classId }: { classId: string }) {
   return (
     <>
       <Button variant="tinted" size="sm" icon={UserPlus} onClick={() => setOpen(true)}>
-        Adicionar alunos
+        Adicionar {terminology.studentPlural}
       </Button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Adicionar alunos">
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Adicionar ${terminology.studentPlural}`}>
         <div className="space-y-4">
           <SegmentedControl
             label="Forma"
@@ -128,7 +129,7 @@ export function AddStudentsButton({ classId }: { classId: string }) {
             onChange={setMode}
             options={[
               { value: "lista", label: "Colar ou importar" },
-              { value: "um", label: "Um aluno" },
+              { value: "um", label: "Individual" },
             ]}
           />
           {mode === "um" ? (
@@ -146,7 +147,7 @@ export function AddStudentsButton({ classId }: { classId: string }) {
           ) : (
             <div className="space-y-4">
               <TextArea
-                label="Lista de alunos"
+                label={`Lista de ${terminology.studentPlural}`}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={7}
@@ -169,7 +170,7 @@ export function AddStudentsButton({ classId }: { classId: string }) {
               </label>
               {parsed.rows.length > 0 && (
                 <div className="overflow-hidden rounded-xl bg-surface shadow-e1">
-                  <p className="px-5 pt-3 pb-1 text-footnote font-semibold text-label-2">Pré-visualização · {parsed.rows.length} alunos</p>
+                  <p className="px-5 pt-3 pb-1 text-footnote font-semibold text-label-2">Pré-visualização · {parsed.rows.length} {terminology.studentPlural}</p>
                   <ul className="max-h-48 overflow-y-auto">
                     {parsed.rows.map((r, i) => (
                       <li key={i} className="flex justify-between gap-3 px-4 py-1.5 text-subhead">
@@ -182,7 +183,7 @@ export function AddStudentsButton({ classId }: { classId: string }) {
                 </div>
               )}
               <Button size="lg" loading={pending} disabled={!parsed.rows.length} onClick={() => submit(parsed.rows)}>
-                {parsed.rows.length ? `Adicionar ${parsed.rows.length} alunos` : "Adicionar"}
+                {parsed.rows.length ? `Adicionar ${parsed.rows.length} ${terminology.studentPlural}` : "Adicionar"}
               </Button>
             </div>
           )}

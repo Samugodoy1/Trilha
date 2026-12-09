@@ -59,8 +59,8 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
         : "Sua conta ainda não está vinculada a nenhuma escola.",
     };
   }
-  // Prioriza o papel pedagógico quando houver mais de um
-  const order = ["teacher", "coordinator", "admin", "guardian", "student"];
+  // Prioriza o maior nível de gestão quando a conta tem mais de um vínculo.
+  const order = ["admin", "coordinator", "teacher", "guardian", "student"];
   const membership = [...mems].sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role))[0];
   await createSession(user.id, membership.id);
   attempts.delete(key);
@@ -123,6 +123,9 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
   const parsed = signupSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fieldErrors: Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], i.message])) };
   const d = parsed.data;
+  if (d.role !== "direcao") {
+    return { error: "O acesso da coordenação é liberado pela direção da escola. Entre com um código de convite ou peça à gestão para criar sua conta." };
+  }
   const ip = await clientIp();
   if (limited(`signup|${ip}`)) return { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
   fail(`signup|${ip}`);
@@ -133,7 +136,7 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
     .insert(schema.users)
     .values({ name: d.name, email: d.email, passwordHash: await hashPassword(d.password), hue: Math.floor(Math.random() * 360) })
     .returning();
-  const membershipId = await provisionSchool(user.id, { name: d.school, city: d.city, state: d.state }, d.role);
+  const membershipId = await provisionSchool(user.id, { name: d.school, city: d.city, state: d.state });
   await createSession(user.id, membershipId);
   await audit({ user, school: undefined }, "school.signup", "membership", membershipId, { role: d.role });
   redirect("/boas-vindas");

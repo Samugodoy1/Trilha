@@ -1,12 +1,37 @@
 /** Vocabulário do produto: um único lugar para rótulos humanos de cada conceito. */
 
 export type Role = "teacher" | "coordinator" | "admin" | "guardian" | "student";
+
+/** Termos institucionais personalizados por escola. */
+export type SchoolTerminology = {
+  studentSingular: string;
+  studentPlural: string;
+  classSingular: string;
+  classPlural: string;
+  gradeSingular: string;
+  gradePlural: string;
+};
+
+export const defaultSchoolTerminology: SchoolTerminology = {
+  studentSingular: "aluno",
+  studentPlural: "alunos",
+  classSingular: "turma",
+  classPlural: "turmas",
+  gradeSingular: "ano",
+  gradePlural: "anos",
+};
+
+export function schoolGradeLabel(grade: number, singular: string) {
+  const feminine = ["série", "classe", "etapa", "fase"].includes(singular.trim().toLocaleLowerCase("pt-BR"));
+  return `${grade}${feminine ? "ª" : "º"} ${singular}`;
+}
+
 export type Visibility = "private" | "coordination" | "family";
 
 export const roleLabel: Record<Role, string> = {
   teacher: "Professor(a)",
   coordinator: "Coordenação pedagógica",
-  admin: "Gestão escolar",
+  admin: "Direção",
   guardian: "Família",
   student: "Estudante",
 };

@@ -10,7 +10,7 @@ import { PersonRow, type Person } from "./team-ui";
 
 export const metadata: Metadata = { title: "Equipe" };
 
-const roleName = { teacher: "Professor(a)", coordinator: "Coordenação", admin: "Gestão" } as const;
+const roleName = { teacher: "Professor(a)", coordinator: "Coordenação", admin: "Direção" } as const;
 const H = ({ children }: { children: React.ReactNode }) => <span className="text-footnote font-normal text-label-2 uppercase">{children}</span>;
 
 export default async function TeamPage() {
@@ -46,7 +46,7 @@ export default async function TeamPage() {
       <Page
         title="Equipe"
         subtitle={ctx.school.name}
-        actions={manager ? <AddPersonButton label="Adicionar" /> : <ReferButton label="Indicar" />}
+        actions={manager ? <AddPersonButton label="Adicionar" canGrantLeadership={isAdmin} /> : <ReferButton label="Indicar" />}
         width="narrow"
       >
         <div className="space-y-8">
@@ -76,7 +76,7 @@ export default async function TeamPage() {
                 <PersonRow key={p.userId} p={p} last={i === teachers.length - 1} teachers={teacherOptions} />
               ))}
             </ul>
-            {manager ? <AddPersonButton variant="row" label="Adicionar professor(a)" /> : <ReferButton variant="row" label="Indicar um colega" />}
+            {manager ? <AddPersonButton variant="row" label="Adicionar professor(a)" canGrantLeadership={isAdmin} /> : <ReferButton variant="row" label="Indicar um colega" />}
           </ListSection>
 
           {manager && pendingRequests.length > 0 && (
@@ -91,7 +91,7 @@ export default async function TeamPage() {
                   trailing={
                     <span className="flex items-center gap-1">
                       <DeclineRequestButton id={r.id} />
-                      <AddPersonButton variant="inline" label="Criar conta" prefill={{ name: r.name, email: r.email, requestId: r.id }} />
+                      <AddPersonButton variant="inline" label="Criar conta" prefill={{ name: r.name, email: r.email, requestId: r.id }} canGrantLeadership={isAdmin} />
                     </span>
                   }
                   multiline

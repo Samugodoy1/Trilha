@@ -26,6 +26,21 @@ async function findInvite(code: string) {
   if (!inv || inv.expiresAt < new Date() || inv.failedAttempts >= 5) return null;
   // Convite de família aponta para um aluno; convite de equipe, para uma função na escola.
   if (inv.role === "guardian" ? !inv.studentId : !["teacher", "coordinator"].includes(inv.role)) return null;
+  // Convites antigos de coordenação só continuam válidos se a direção que os emitiu
+  // ainda tiver vínculo administrativo ativo com esta mesma escola.
+  if (inv.role === "coordinator") {
+    const [approver] = await db
+      .select({ id: schema.memberships.id })
+      .from(schema.memberships)
+      .where(and(
+        eq(schema.memberships.userId, inv.createdById),
+        eq(schema.memberships.schoolId, inv.schoolId),
+        eq(schema.memberships.role, "admin"),
+        isNull(schema.memberships.revokedAt),
+      ))
+      .limit(1);
+    if (!approver) return null;
+  }
   return inv;
 }
 

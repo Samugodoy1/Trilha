@@ -39,6 +39,29 @@ const schoolSchema = z.object({
   evaluationModel: z.enum(schema.evaluationModelEnum.enumValues),
 });
 
+const terminologySchema = z.object({
+  studentSingular: z.string().trim().min(2).max(24),
+  studentPlural: z.string().trim().min(2).max(24),
+  classSingular: z.string().trim().min(2).max(24),
+  classPlural: z.string().trim().min(2).max(24),
+  gradeSingular: z.string().trim().min(2).max(24),
+  gradePlural: z.string().trim().min(2).max(24),
+});
+
+/** Coordenação e direção definem a linguagem usada dentro da própria escola. */
+export async function updateSchoolTerminologyAction(input: z.input<typeof terminologySchema>) {
+  const ctx = await requireRole("coordinator", "admin");
+  const parsed = terminologySchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: "Confira os termos. Use entre 2 e 24 caracteres em cada campo." };
+  const db = await getDb();
+  await db.update(schema.schools).set({ terminology: parsed.data }).where(eq(schema.schools.id, ctx.school.id));
+  await audit(ctx, "school.terminology.update", "school", ctx.school.id, parsed.data);
+  revalidatePath("/ajustes");
+  revalidatePath("/turmas");
+  revalidatePath("/coordenacao");
+  return { ok: true as const };
+}
+
 /** Políticas da escola: somente a gestão. A IA externa começa desligada. */
 export async function updateSchoolAction(input: z.input<typeof schoolSchema>) {
   const ctx = await requireRole("admin");
