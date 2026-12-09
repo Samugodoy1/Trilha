@@ -6,10 +6,10 @@ const LEVELS = (labels: [string, string, string][]) =>
 
 /**
  * Cria a escola com calendário, disciplinas e modelos de sondagem iniciais, e o vínculo
- * de quem a cadastrou (sempre gestão; na coordenação, também o papel pedagógico).
- * Não é uma ação de servidor: só o cadastro da escola a chama.
+ * de quem a cadastrou, que passa a ser a direção/admin inicial da escola.
+ * Não é uma ação de servidor: só o cadastro autorizado da escola a chama.
  */
-export async function provisionSchool(userId: string, d: { name: string; city: string; state: string }, founder: "direcao" | "coordenacao") {
+export async function provisionSchool(userId: string, d: { name: string; city: string; state: string }) {
   const db = await getDb();
   const year = new Date().getFullYear();
   const membershipId = await db.transaction(async (tx) => {
@@ -49,11 +49,9 @@ export async function provisionSchool(userId: string, d: { name: string; city: s
         scale: LEVELS([["Ainda não leitor", "NL", "Está conhecendo as letras."], ["Leitor de sílabas", "LS", "Lê pedacinhos das palavras."], ["Leitor de palavras", "LP", "Lê palavras inteiras."], ["Leitor de frases", "LF", "Lê frases curtas e entende."], ["Leitor de texto sem fluência", "LT", "Lê textos curtos, com pausas."], ["Leitor fluente", "LFL", "Lê com ritmo e entende o que lê."]]),
       },
     ]);
-    // Quem cadastra a escola administra a equipe. Na coordenação, entra também com o papel pedagógico.
-    const [admin] = await tx.insert(schema.memberships).values({ userId, schoolId: school.id, role: "admin", title: founder === "direcao" ? "Direção" : "Gestão", onboardedAt: null }).returning();
-    if (founder === "direcao") return admin.id;
-    const [coord] = await tx.insert(schema.memberships).values({ userId, schoolId: school.id, role: "coordinator", title: "Coordenação pedagógica" }).returning();
-    return coord.id;
+    // Somente a direção cria a escola e recebe o vínculo administrativo inicial.
+    const [admin] = await tx.insert(schema.memberships).values({ userId, schoolId: school.id, role: "admin", title: "Direção", onboardedAt: null }).returning();
+    return admin.id;
   });
   return membershipId;
 }
