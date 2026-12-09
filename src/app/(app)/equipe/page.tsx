@@ -10,7 +10,7 @@ import { PersonRow, type Person } from "./team-ui";
 
 export const metadata: Metadata = { title: "Equipe" };
 
-const roleName = { teacher: "Professor(a)", coordinator: "Coordenação", admin: "Gestão" } as const;
+const roleName = { teacher: "Professor(a)", coordinator: "Coordenação", admin: "Direção" } as const;
 const H = ({ children }: { children: React.ReactNode }) => <span className="text-footnote font-normal text-label-2 uppercase">{children}</span>;
 
 export default async function TeamPage() {
