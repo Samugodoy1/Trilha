@@ -35,6 +35,12 @@ npm run build && npm start
 
 Convite de família pendente para testar o fluxo seguro: código `DAVI-2026-AB7K` em `/convite` — a data de nascimento do Davi é **03/09/2017**.
 
+### Acesso de gestão e nomenclatura
+
+O cadastro inicial da escola cria o primeiro acesso de **Direção**. A partir daí, somente uma conta de Direção pode conceder acesso de Coordenação ou de outra pessoa da Direção; a Coordenação pode adicionar professores, mas não promover outros usuários à gestão. Convites antigos de Coordenação também são revalidados contra o vínculo ativo de quem os emitiu.
+
+Em **Ajustes → Linguagem da escola**, Direção e Coordenação podem personalizar, por instituição, os termos para aluno/estudante, turma/classe e ano/série. A configuração não interfere nas outras escolas.
+
 ### Testes ponta a ponta
 
 ```bash
