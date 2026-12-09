@@ -15,7 +15,7 @@ import { StudentTabs } from "@/components/student/student-actions";
 import { AddStudentsButton, AttendanceButton, NewGradeItemButton, StudentList } from "@/components/classes/class-tools";
 import { seriesMeta } from "@/components/student/highlights";
 import { formatDay } from "@/lib/format";
-import { shiftLabels, stageLabels } from "@/lib/vocabulary";
+import { shiftLabels, stageLabels, schoolGradeLabel } from "@/lib/vocabulary";
 import { categoryColor } from "@/components/ui/misc";
 
 const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1);
@@ -46,7 +46,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
       back={{ href: "/turmas", label: capitalize(ctx.school.terminology.classPlural) }}
       subtitle={
         <span>
-          {stageLabels[d.cls.stage]} · {shiftLabels[d.cls.shift]}
+          {stageLabels[d.cls.stage]} · {schoolGradeLabel(d.cls.grade, ctx.school.terminology.gradeSingular)} · {shiftLabels[d.cls.shift]}
           {d.cls.room ? ` · ${d.cls.room}` : ""} · {d.year}
           {homeroom && !isTeacher(ctx) ? ` · ${homeroom.name}` : ""}
         </span>
@@ -64,7 +64,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
       {archived && (
         <div className="mb-6 flex items-center gap-3 rounded-xl bg-surface p-4 text-subhead text-label-2 shadow-e1">
           <Archive aria-hidden className="size-5" />
-          Turma de um ano letivo encerrado. Os registros ficam disponíveis para consulta.
+          {capitalize(ctx.school.terminology.classSingular)} de um ano letivo encerrado. Os registros ficam disponíveis para consulta.
         </div>
       )}
       {teacherCanEdit && (
