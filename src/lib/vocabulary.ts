@@ -25,7 +25,7 @@ export type Visibility = "private" | "coordination" | "family";
 export const roleLabel: Record<Role, string> = {
   teacher: "Professor(a)",
   coordinator: "Coordenação pedagógica",
-  admin: "Gestão escolar",
+  admin: "Direção",
   guardian: "Família",
   student: "Estudante",
 };
